@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122627">
+  <meta name="description" content="A magical Christmas adventure made just for Siya.">
+  <title>Operation: Save Siya's Christmas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/games.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="scene" aria-label="A 3D animated Christmas adventure for Siya"></main>
+  <div class="scene-vignette" aria-hidden="true"></div>
+  <canvas class="confetti-canvas" id="confettiCanvas" aria-hidden="true"></canvas>
+  <div class="scene-transition" id="sceneTransition" aria-hidden="true"></div>
+
+  <div class="loading-veil" id="loadingVeil" aria-hidden="false">
+    <div class="loading-inner">
+      <span class="loading-star">✦</span>
+      <p>Preparing Siya's Christmas living room…</p>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Operation Save Siya's Christmas">
+      <span class="brand-mark">✦</span>
+      <span>OPERATION: SAVE SIYA'S CHRISTMAS</span>
+    </a>
+    <div class="topbar-controls">
+      <div class="gift-hud" id="giftHud" aria-live="polite" hidden>
+        <div class="gift-slots" aria-hidden="true">
+          <span class="gift-slot">🎁</span>
+          <span class="gift-slot">🎁</span>
+          <span class="gift-slot">🎁</span>
+        </div>
+        <span class="gift-hud-label"><strong id="giftCount">0</strong>/3 Safe</span>
+      </div>
+      <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false">
+        <span id="soundIcon">♪</span>
+        <span id="soundLabel">Sound off</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="welcome-screen" id="welcomeScreen">
+    <div class="welcome-card">
+      <div class="story-label"><span class="label-dot"></span> A CHRISTMAS STORY BEGINS</div>
+      <div class="ornament-rule"><span></span> ✧ <span></span></div>
+      <p class="pretitle">A little wonder. A little magic.</p>
+      <h1>Merry Christmas,<br><em>Siya!</em></h1>
+      <p class="intro">Somewhere in a cosy little Christmas world,<br class="desktop-only"> a magical adventure is waiting just for you.</p>
+      <button class="celebrate-button" id="celebrateButton" type="button">
+        <span>Let's Celebrate!</span>
+        <span class="button-arrow">↗</span>
+      </button>
+      <p class="footnote"><span>✧</span> Best enjoyed with sound on and a little Christmas spirit <span>✧</span></p>
+    </div>
+  </section>
+
+  <!-- Scene 3: First Present Pickup Prompt -->
+  <div class="pickup-prompt" id="pickupPrompt" aria-live="polite" hidden>
+    <p><span class="prompt-spark">✦</span> Click the glowing orange present on the rug to keep it safe (still wrapped!).</p>
+    <button class="story-button" id="pickupButton" type="button">Pick Up Present</button>
+  </div>
+
+  <!-- Scene 7: Final Showdown Action Bar -->
+  <div class="showdown-bar" id="showdownBar" aria-live="polite" hidden>
+    <div class="showdown-kicker">FINAL SHOWDOWN · DEFEAT THE GRINCH</div>
+    <div class="showdown-stars" id="showdownStars" aria-hidden="true">
+      <span class="cheer-star">★</span>
+      <span class="cheer-star">★</span>
+      <span class="cheer-star">★</span>
+    </div>
+    <p class="showdown-hint" id="showdownHint">Unleash 3 bursts of Christmas cheer to defeat the Grinch and rescue your presents!</p>
+    <button class="showdown-btn" id="showdownBtn" type="button">
+      <span>✦</span>
+      <span id="showdownBtnLabel">Send Christmas Cheer! (1 / 3)</span>
+      <span>✦</span>
+    </button>
+  </div>
+
+  <!-- Scene 8: Simultaneous Unwrap Prompt -->
+  <div class="unwrap-prompt" id="unwrapPrompt" aria-live="polite" hidden>
+    <p><span class="prompt-spark">✦</span> All three presents are finally together! Click the gifts or tap below to unwrap all three at once.</p>
+    <button class="story-button" id="unwrapButton" type="button">Unwrap All 3 Presents! 🎁</button>
+  </div>
+
+  <!-- Grinch Dialogue Subtitle Pill -->
+  <div class="grinch-speech" id="grinchSpeech" aria-live="polite" hidden>
+    <span class="speech-tag">THE GRINCH</span>
+    <p id="grinchSpeechText"></p>
+  </div>
+
+  <!-- Scenes 4–6 Mini-Game Container -->
+  <section class="game-overlay" id="gameOverlay" aria-live="polite" hidden></section>
+
+  <!-- Scene 8: Christmas Finale Celebration Card -->
+  <section class="finale-overlay" id="finaleOverlay" aria-live="polite" hidden>
+    <div class="finale-card" role="dialog" aria-label="Christmas Finale Celebration for Siya">
+      <div class="finale-kicker">✦ OPERATION COMPLETE · CHRISTMAS IS SAVED ✦</div>
+      <h2 class="finale-title">Merry Christmas,<br><em>Siya!</em></h2>
+
+      <div class="finale-gifts-row" aria-label="Three recovered surprise presents">
+        <div class="finale-gift-pill">
+          <span class="finale-gift-icon">🎁</span>
+          <span class="finale-gift-label">Present #1</span>
+          <span class="finale-gift-sub">Secret Surprise</span>
+        </div>
+        <div class="finale-gift-pill">
+          <span class="finale-gift-icon">🎁</span>
+          <span class="finale-gift-label">Present #2</span>
+          <span class="finale-gift-sub">Secret Surprise</span>
+        </div>
+        <div class="finale-gift-pill">
+          <span class="finale-gift-icon">🎁</span>
+          <span class="finale-gift-label">Present #3</span>
+          <span class="finale-gift-sub">Secret Surprise</span>
+        </div>
+      </div>
+
+      <p class="finale-message" id="finaleMessage"></p>
+      <p class="finale-signature" id="finaleSignature"></p>
+
+      <div class="finale-actions">
+        <button class="story-button" id="moreConfettiBtn" type="button">More Confetti ✨</button>
+        <button class="story-button-secondary" id="admireRoomBtn" type="button">Admire Living Room</button>
+        <button class="story-button-secondary" id="replayAdventureBtn" type="button">Replay Story</button>
+      </div>
+    </div>
+  </section>
+
+  <button class="reopen-card-btn" id="reopenCardBtn" type="button" hidden>✦ View Christmas Card</button>
+
+  <div class="scene-caption" id="sceneCaption">
+    <span class="caption-line"></span>
+    <span id="sceneCaptionText">SCENE 1 · THE CHRISTMAS LIVING ROOM</span>
+    <span class="caption-line"></span>
+  </div>
+
+  <section class="story-overlay" id="storyOverlay" aria-live="polite" hidden>
+    <div class="story-card">
+      <div class="story-kicker" id="storyKicker">A CHRISTMAS SURPRISE</div>
+      <h2 id="storyTitle">Oh no!</h2>
+      <p id="storyText">Something unexpected has happened…</p>
+      <div class="story-actions">
+        <button class="story-button" id="storyButton" type="button" hidden>Continue</button>
+        <button class="story-button-secondary" id="storySecondaryButton" type="button" hidden>Replay</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="js/script.js"></script>
+</body>
+</html>
