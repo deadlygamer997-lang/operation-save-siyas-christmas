@@ -1,114 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-function createGrinchFurTextures(baseHex = '#6bc42e', darkHex = '#48931a', lightHex = '#9be854') {
-  const size = 256;
-  const diffCanvas = document.createElement('canvas');
-  diffCanvas.width = diffCanvas.height = size;
-  const dctx = diffCanvas.getContext('2d');
-
-  const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = bumpCanvas.height = size;
-  const bctx = bumpCanvas.getContext('2d');
-
-  dctx.fillStyle = baseHex;
-  dctx.fillRect(0, 0, size, size);
-  bctx.fillStyle = '#808080';
-  bctx.fillRect(0, 0, size, size);
-
-  for (let i = 0; i < 4000; i++) {
-    const x = Math.random() * size;
-    const y = Math.random() * size;
-    const len = 6 + Math.random() * 11;
-    const tilt = (Math.random() - 0.5) * 3;
-    const r = Math.random();
-    dctx.strokeStyle = r < 0.35 ? darkHex : r < 0.72 ? baseHex : lightHex;
-    dctx.globalAlpha = 0.45;
-    dctx.lineWidth = 1.15;
-    dctx.beginPath();
-    dctx.moveTo(x, y);
-    dctx.lineTo(x + tilt, y + len);
-    dctx.stroke();
-
-    bctx.strokeStyle = r < 0.5 ? '#c8c8c8' : '#404040';
-    bctx.globalAlpha = 0.55;
-    bctx.lineWidth = 1.2;
-    bctx.beginPath();
-    bctx.moveTo(x, y);
-    bctx.lineTo(x + tilt, y + len);
-    bctx.stroke();
-  }
-
-  const map = new THREE.CanvasTexture(diffCanvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(2, 2);
-
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(2, 2);
-
-  return { map, bumpMap };
-}
-
-function createShearlingBumpTexture() {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#787878';
-  ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 1500; i++) {
-    const x = Math.random() * size;
-    const y = Math.random() * size;
-    const r = 2 + Math.random() * 6;
-    ctx.fillStyle = i % 2 ? 'rgba(235,235,235,0.45)' : 'rgba(35,35,35,0.35)';
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
-  return tex;
-}
-
-function createBurlapTextures() {
-  const size = 256;
-  const diff = document.createElement('canvas');
-  diff.width = diff.height = size;
-  const dctx = diff.getContext('2d');
-
-  const bump = document.createElement('canvas');
-  bump.width = bump.height = size;
-  const bctx = bump.getContext('2d');
-
-  dctx.fillStyle = '#b95329';
-  dctx.fillRect(0, 0, size, size);
-  bctx.fillStyle = '#808080';
-  bctx.fillRect(0, 0, size, size);
-
-  for (let i = 0; i < size; i += 6) {
-    dctx.fillStyle = i % 12 === 0 ? 'rgba(65,24,8,0.18)' : 'rgba(245,175,115,0.12)';
-    dctx.fillRect(i, 0, 2, size);
-    dctx.fillRect(0, i, size, 2);
-    bctx.fillStyle = i % 12 === 0 ? 'rgba(215,215,215,0.45)' : 'rgba(45,45,45,0.4)';
-    bctx.fillRect(i, 0, 2, size);
-    bctx.fillRect(0, i, size, 2);
-  }
-
-  const map = new THREE.CanvasTexture(diff);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(3, 3);
-
-  const bumpMap = new THREE.CanvasTexture(bump);
-  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(3, 3);
-
-  return { map, bumpMap };
-}
-
 function createTaperedCurveGeometry(curve, radiusStart, radiusEnd, tubularSegs = 28, radialSegs = 16) {
   const geo = new THREE.TubeGeometry(curve, tubularSegs, radiusStart, radialSegs, false);
   const pos = geo.attributes.position;
@@ -129,15 +21,15 @@ function createTaperedCurveGeometry(curve, radiusStart, radiusEnd, tubularSegs =
   return geo;
 }
 
-function createFurTrim(radius, tube, bump = 0.019) {
-  const geo = new THREE.TorusGeometry(radius, tube, 14, 36);
+function createFurTrim(radius, tube, bump = 0.016) {
+  const geo = new THREE.TorusGeometry(radius, tube, 14, 34);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
-    const n = Math.sin(x * 20) * Math.cos(y * 20 + z * 16) * bump;
-    pos.setXYZ(i, x + n, y + n * 0.85, z + n);
+    const n = Math.sin(x * 18) * Math.cos(y * 18 + z * 14) * bump;
+    pos.setXYZ(i, x + n, y + n * 0.8, z + n);
   }
   geo.computeVertexNormals();
   return geo;
@@ -147,66 +39,21 @@ function buildArticulatedGrinch() {
   const root = new THREE.Group();
   root.name = 'GrinchCharacter';
 
-  const { map: furMap, bumpMap: furBump } = createGrinchFurTextures();
-  const shearlingBump = createShearlingBumpTexture();
-  const { map: sackMap, bumpMap: sackBump } = createBurlapTextures();
-
-  const furMat = new THREE.MeshStandardMaterial({
-    map: furMap,
-    bumpMap: furBump,
-    bumpScale: 0.032,
-    roughness: 0.78,
-    metalness: 0.02
+  const furMat = new THREE.MeshStandardMaterial({ color: 0x67b92c, roughness: 0.78, metalness: 0.02 });
+  const furDarkMat = new THREE.MeshStandardMaterial({ color: 0x45861b, roughness: 0.82 });
+  const coatMat = new THREE.MeshStandardMaterial({ color: 0xc92228, roughness: 0.62, metalness: 0.04 });
+  const whiteFurMat = new THREE.MeshStandardMaterial({ color: 0xf6f2ea, roughness: 0.92 });
+  const beltMat = new THREE.MeshStandardMaterial({ color: 0x1c1918, roughness: 0.35, metalness: 0.15 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c144, roughness: 0.25, metalness: 0.82 });
+  const eyeYellowMat = new THREE.MeshStandardMaterial({
+    color: 0xf7e85b,
+    emissive: 0x5c530e,
+    emissiveIntensity: 0.35,
+    roughness: 0.18
   });
-  const furDarkMat = new THREE.MeshStandardMaterial({
-    map: furMap,
-    bumpMap: furBump,
-    bumpScale: 0.035,
-    color: 0x6ea843,
-    roughness: 0.84
-  });
-  const coatMat = new THREE.MeshPhysicalMaterial({
-    color: 0xc91e26,
-    roughness: 0.66,
-    metalness: 0.02,
-    sheen: 0.85,
-    sheenRoughness: 0.52,
-    sheenColor: new THREE.Color(0xff7d75)
-  });
-  const whiteFurMat = new THREE.MeshStandardMaterial({
-    color: 0xf8f4ec,
-    bumpMap: shearlingBump,
-    bumpScale: 0.04,
-    roughness: 0.92
-  });
-  const beltMat = new THREE.MeshPhysicalMaterial({
-    color: 0x1a1716,
-    roughness: 0.28,
-    metalness: 0.14,
-    clearcoat: 0.35
-  });
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xf5c84c,
-    roughness: 0.2,
-    metalness: 0.88
-  });
-  const eyeYellowMat = new THREE.MeshPhysicalMaterial({
-    color: 0xf9ec5e,
-    emissive: 0x70640c,
-    emissiveIntensity: 0.42,
-    roughness: 0.12,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.08
-  });
-  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x121f09, roughness: 0.08 });
-  const teethMat = new THREE.MeshStandardMaterial({ color: 0xfdfaf0, roughness: 0.22 });
-  const mouthDarkMat = new THREE.MeshStandardMaterial({ color: 0x1b330c, roughness: 0.65 });
-  const sackMat = new THREE.MeshStandardMaterial({
-    map: sackMap,
-    bumpMap: sackBump,
-    bumpScale: 0.045,
-    roughness: 0.86
-  });
+  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x16240c, roughness: 0.12 });
+  const teethMat = new THREE.MeshStandardMaterial({ color: 0xfbf8ec, roughness: 0.28 });
+  const sackMat = new THREE.MeshStandardMaterial({ color: 0xb54422, roughness: 0.84 });
 
   const pelvis = new THREE.Group();
   pelvis.position.y = 0.96;
@@ -216,7 +63,7 @@ function buildArticulatedGrinch() {
     const hip = new THREE.Group();
     hip.position.set(side * 0.19, 0.02, 0);
 
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.118, 0.28, 8, 16), furMat);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.28, 8, 16), furMat);
     thigh.position.y = -0.22;
     thigh.castShadow = true;
     hip.add(thigh);
@@ -225,25 +72,25 @@ function buildArticulatedGrinch() {
     knee.position.y = -0.44;
     hip.add(knee);
 
-    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.26, 8, 16), furMat);
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.26, 8, 16), furMat);
     shin.position.y = -0.2;
     shin.castShadow = true;
     knee.add(shin);
 
-    const cuff = new THREE.Mesh(createFurTrim(0.12, 0.04, 0.012), whiteFurMat);
+    const cuff = new THREE.Mesh(createFurTrim(0.115, 0.036, 0.01), furDarkMat);
     cuff.rotation.x = Math.PI / 2;
     cuff.position.y = -0.35;
     knee.add(cuff);
 
-    const bootBase = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.19, 8, 14), furDarkMat);
+    const bootBase = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.18, 8, 14), furDarkMat);
     bootBase.rotation.x = Math.PI / 2;
     bootBase.position.set(0, -0.44, 0.09);
     bootBase.castShadow = true;
     knee.add(bootBase);
 
-    const bootToe = new THREE.Mesh(new THREE.ConeGeometry(0.088, 0.2, 12), furDarkMat);
-    bootToe.rotation.x = Math.PI / 2 - 0.4;
-    bootToe.position.set(0, -0.415, 0.27);
+    const bootToe = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.18, 12), furDarkMat);
+    bootToe.rotation.x = Math.PI / 2 - 0.35;
+    bootToe.position.set(0, -0.42, 0.26);
     knee.add(bootToe);
 
     return { hip, knee };
@@ -257,51 +104,51 @@ function buildArticulatedGrinch() {
   pelvis.add(spine);
 
   const coatProfile = [
-    new THREE.Vector2(0.42, -0.14),
-    new THREE.Vector2(0.37, 0.12),
-    new THREE.Vector2(0.34, 0.36),
+    new THREE.Vector2(0.41, -0.14),
+    new THREE.Vector2(0.36, 0.12),
+    new THREE.Vector2(0.33, 0.36),
     new THREE.Vector2(0.28, 0.62),
     new THREE.Vector2(0.19, 0.78),
     new THREE.Vector2(0.11, 0.82)
   ];
-  const coatMesh = new THREE.Mesh(new THREE.LatheGeometry(coatProfile, 30), coatMat);
+  const coatMesh = new THREE.Mesh(new THREE.LatheGeometry(coatProfile, 28), coatMat);
   coatMesh.scale.set(1.0, 1.0, 0.94);
   coatMesh.castShadow = true;
   coatMesh.receiveShadow = true;
   spine.add(coatMesh);
 
-  const hemTrim = new THREE.Mesh(createFurTrim(0.42, 0.066, 0.018), whiteFurMat);
+  const hemTrim = new THREE.Mesh(createFurTrim(0.41, 0.062, 0.016), whiteFurMat);
   hemTrim.rotation.x = Math.PI / 2;
   hemTrim.position.y = -0.14;
   hemTrim.castShadow = true;
   spine.add(hemTrim);
 
-  const frontStrip = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.88, 0.08), whiteFurMat);
-  frontStrip.position.set(0, 0.31, 0.315);
+  const frontStrip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.86, 0.08), whiteFurMat);
+  frontStrip.position.set(0, 0.31, 0.31);
   spine.add(frontStrip);
 
-  const collarTrim = new THREE.Mesh(createFurTrim(0.22, 0.072, 0.02), whiteFurMat);
+  const collarTrim = new THREE.Mesh(createFurTrim(0.21, 0.068, 0.018), whiteFurMat);
   collarTrim.rotation.x = Math.PI / 2;
   collarTrim.position.y = 0.79;
   spine.add(collarTrim);
 
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.054, 12, 32), beltMat);
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.052, 12, 32), beltMat);
   belt.rotation.x = Math.PI / 2;
   belt.position.y = 0.16;
-  belt.scale.set(1, 0.96, 1.32);
+  belt.scale.set(1, 0.96, 1.3);
   spine.add(belt);
 
-  const buckleFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.155, 0.055), goldMat);
-  buckleFrame.position.set(0, 0.16, 0.365);
-  const buckleHole = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.085, 0.065), beltMat);
-  buckleHole.position.set(0, 0.16, 0.37);
+  const buckleFrame = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.15, 0.05), goldMat);
+  buckleFrame.position.set(0, 0.16, 0.36);
+  const buckleHole = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.06), beltMat);
+  buckleHole.position.set(0, 0.16, 0.365);
   spine.add(buckleFrame, buckleHole);
 
   function buildArm(side) {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * 0.33, 0.66, 0.02);
 
-    const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.25, 8, 14), coatMat);
+    const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.25, 8, 14), coatMat);
     upperArm.position.y = -0.18;
     upperArm.castShadow = true;
     shoulder.add(upperArm);
@@ -310,27 +157,27 @@ function buildArticulatedGrinch() {
     elbow.position.y = -0.36;
     shoulder.add(elbow);
 
-    const foreArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.22, 8, 14), coatMat);
+    const foreArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.22, 8, 14), coatMat);
     foreArm.position.y = -0.15;
     foreArm.castShadow = true;
     elbow.add(foreArm);
 
-    const wristCuff = new THREE.Mesh(createFurTrim(0.092, 0.04, 0.014), whiteFurMat);
+    const wristCuff = new THREE.Mesh(createFurTrim(0.088, 0.036, 0.012), whiteFurMat);
     wristCuff.rotation.x = Math.PI / 2;
     wristCuff.position.y = -0.28;
     elbow.add(wristCuff);
 
     const hand = new THREE.Group();
     hand.position.y = -0.35;
-    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), furMat);
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 14), furMat);
     palm.scale.set(0.95, 1.15, 0.72);
     hand.add(palm);
 
     for (let f = -1; f <= 1; f++) {
-      const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.082, 6, 8), furMat);
-      finger.position.set(f * 0.038, -0.08, 0.026);
-      finger.rotation.x = -0.38;
-      finger.rotation.z = f * 0.19;
+      const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.019, 0.075, 6, 8), furMat);
+      finger.position.set(f * 0.036, -0.075, 0.025);
+      finger.rotation.x = -0.35;
+      finger.rotation.z = f * 0.18;
       hand.add(finger);
     }
     elbow.add(hand);
@@ -342,12 +189,11 @@ function buildArticulatedGrinch() {
   const rightArm = buildArm(1);
   spine.add(leftArm.shoulder, rightArm.shoulder);
 
-  /* --- Expressive Sculpted Grinch Head --- */
   const neck = new THREE.Group();
   neck.position.set(0, 0.85, 0.04);
   spine.add(neck);
 
-  const neckCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.135, 0.15, 14), furMat);
+  const neckCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.14, 16), furMat);
   neckCyl.position.y = 0.04;
   neck.add(neckCyl);
 
@@ -357,117 +203,102 @@ function buildArticulatedGrinch() {
 
   const headProfile = [
     new THREE.Vector2(0.01, -0.24),
-    new THREE.Vector2(0.175, -0.21),
-    new THREE.Vector2(0.3, -0.09),
-    new THREE.Vector2(0.285, 0.03),
-    new THREE.Vector2(0.225, 0.16),
-    new THREE.Vector2(0.165, 0.26),
+    new THREE.Vector2(0.17, -0.21),
+    new THREE.Vector2(0.29, -0.09),
+    new THREE.Vector2(0.28, 0.03),
+    new THREE.Vector2(0.22, 0.16),
+    new THREE.Vector2(0.16, 0.26),
     new THREE.Vector2(0.01, 0.30)
   ];
   const headMesh = new THREE.Mesh(new THREE.LatheGeometry(headProfile, 30), furMat);
-  headMesh.scale.set(1.07, 1.05, 1.0);
+  headMesh.scale.set(1.06, 1.04, 1.0);
   headMesh.castShadow = true;
   head.add(headMesh);
 
   [-1, 1].forEach((side) => {
-    const tuft1 = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.22, 10), furMat);
-    tuft1.position.set(side * 0.29, -0.055, 0.02);
-    tuft1.rotation.z = -side * 1.42;
-    const tuft2 = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 10), furMat);
-    tuft2.position.set(side * 0.26, -0.14, 0.05);
-    tuft2.rotation.z = -side * 1.78;
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.19, 10), furDarkMat);
-    ear.position.set(side * 0.25, 0.09, -0.03);
-    ear.rotation.z = -side * 1.15;
-    head.add(tuft1, tuft2, ear);
+    const tuft1 = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 10), furMat);
+    tuft1.position.set(side * 0.28, -0.06, 0.02);
+    tuft1.rotation.z = -side * 1.4;
+    const tuft2 = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 10), furMat);
+    tuft2.position.set(side * 0.25, -0.14, 0.05);
+    tuft2.rotation.z = -side * 1.75;
+    head.add(tuft1, tuft2);
   });
 
-  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.178, 18, 16), furMat);
-  muzzle.scale.set(1.26, 0.72, 0.94);
-  muzzle.position.set(0, -0.06, 0.195);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 16), furMat);
+  muzzle.scale.set(1.25, 0.72, 0.92);
+  muzzle.position.set(0, -0.06, 0.19);
   head.add(muzzle);
 
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 12), furDarkMat);
-  nose.scale.set(1.25, 0.84, 0.9);
-  nose.position.set(0, 0.026, 0.318);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 12), furDarkMat);
+  nose.scale.set(1.2, 0.85, 0.9);
+  nose.position.set(0, 0.025, 0.31);
   head.add(nose);
 
-  // Expressive Eyes + Dynamic Brows
   const brows = [];
-  const eyelids = [];
   [-1, 1].forEach((side) => {
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(side * 0.108, 0.106, 0.208);
+    eyeGroup.position.set(side * 0.105, 0.105, 0.205);
 
-    const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), eyeYellowMat);
-    eyeball.scale.set(1.06, 0.9, 0.78);
+    const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.066, 16, 16), eyeYellowMat);
+    eyeball.scale.set(1.05, 0.88, 0.78);
     eyeGroup.add(eyeball);
 
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), pupilMat);
-    pupil.position.set(0, -0.005, 0.045);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.031, 12, 12), pupilMat);
+    pupil.position.set(0, -0.005, 0.044);
     eyeGroup.add(pupil);
 
     const glint = new THREE.Mesh(
-      new THREE.SphereGeometry(0.012, 8, 8),
+      new THREE.SphereGeometry(0.011, 8, 8),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
-    glint.position.set(0.017, 0.015, 0.064);
+    glint.position.set(0.016, 0.014, 0.062);
     eyeGroup.add(glint);
 
     const lid = new THREE.Mesh(
-      new THREE.SphereGeometry(0.072, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      new THREE.SphereGeometry(0.07, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.48),
       furDarkMat
     );
-    lid.rotation.set(0.28, 0, -side * 0.35);
+    lid.rotation.set(0.28, 0, -side * 0.34);
     eyeGroup.add(lid);
-    eyelids.push({ mesh: lid, side, baseX: 0.28, baseZ: -side * 0.35 });
 
     head.add(eyeGroup);
 
-    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.14, 6, 10), furDarkMat);
-    brow.position.set(side * 0.112, 0.188, 0.222);
-    brow.rotation.z = Math.PI / 2 - side * 0.44;
+    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.13, 6, 10), furDarkMat);
+    brow.position.set(side * 0.11, 0.185, 0.22);
+    brow.rotation.z = Math.PI / 2 - side * 0.42;
     head.add(brow);
-    brows.push({ mesh: brow, side, baseY: 0.188, baseRotZ: Math.PI / 2 - side * 0.44 });
+    brows.push({ mesh: brow, side, baseY: 0.185 });
   });
 
-  // 1) Classic mischievous wide Grinch grin
-  const grinGroup = new THREE.Group();
   const smileCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.205, -0.055, 0.222),
-    new THREE.Vector3(-0.1, -0.148, 0.298),
-    new THREE.Vector3(0.0, -0.168, 0.318),
-    new THREE.Vector3(0.1, -0.148, 0.298),
-    new THREE.Vector3(0.205, -0.055, 0.222)
+    new THREE.Vector3(-0.2, -0.055, 0.22),
+    new THREE.Vector3(-0.1, -0.145, 0.295),
+    new THREE.Vector3(0.0, -0.165, 0.315),
+    new THREE.Vector3(0.1, -0.145, 0.295),
+    new THREE.Vector3(0.2, -0.055, 0.22)
   ]);
-  grinGroup.add(new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 24, 0.026, 8, false), mouthDarkMat));
+  const smileDark = new THREE.Mesh(
+    new THREE.TubeGeometry(smileCurve, 24, 0.025, 8, false),
+    new THREE.MeshStandardMaterial({ color: 0x223b10, roughness: 0.7 })
+  );
+  head.add(smileDark);
 
   const teethCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.158, -0.09, 0.268),
-    new THREE.Vector3(-0.07, -0.148, 0.314),
-    new THREE.Vector3(0.0, -0.16, 0.328),
-    new THREE.Vector3(0.07, -0.148, 0.314),
-    new THREE.Vector3(0.158, -0.09, 0.268)
+    new THREE.Vector3(-0.155, -0.09, 0.265),
+    new THREE.Vector3(-0.07, -0.145, 0.31),
+    new THREE.Vector3(0.0, -0.158, 0.324),
+    new THREE.Vector3(0.07, -0.145, 0.31),
+    new THREE.Vector3(0.155, -0.09, 0.265)
   ]);
-  grinGroup.add(new THREE.Mesh(new THREE.TubeGeometry(teethCurve, 20, 0.018, 8, false), teethMat));
-  head.add(grinGroup);
+  const teethMesh = new THREE.Mesh(new THREE.TubeGeometry(teethCurve, 20, 0.017, 8, false), teethMat);
+  head.add(teethMesh);
 
-  // 2) Dramatic shocked "O" mouth (shown when Siya solves a puzzle or defeats him!)
-  const shockMouth = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.022, 10, 20), mouthDarkMat);
-  shockMouth.scale.set(0.88, 1.25, 0.8);
-  shockMouth.position.set(0, -0.135, 0.305);
-  shockMouth.visible = false;
-  const shockInner = new THREE.Mesh(new THREE.CircleGeometry(0.06, 14), mouthDarkMat);
-  shockInner.position.set(0, 0, -0.008);
-  shockMouth.add(shockInner);
-  head.add(shockMouth);
-
-  /* --- Drooping Velvet Santa Hat --- */
   const hatGroup = new THREE.Group();
   hatGroup.position.set(0, 0.21, -0.01);
   head.add(hatGroup);
 
-  const hatBrim = new THREE.Mesh(createFurTrim(0.22, 0.072, 0.02), whiteFurMat);
+  const hatBrim = new THREE.Mesh(createFurTrim(0.215, 0.068, 0.018), whiteFurMat);
   hatBrim.rotation.x = Math.PI / 2 + 0.1;
   hatBrim.castShadow = true;
   hatGroup.add(hatBrim);
@@ -475,29 +306,28 @@ function buildArticulatedGrinch() {
   const hatCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0.02, 0),
     new THREE.Vector3(-0.04, 0.26, -0.04),
-    new THREE.Vector3(-0.18, 0.43, -0.14),
-    new THREE.Vector3(-0.34, 0.34, -0.22),
-    new THREE.Vector3(-0.43, 0.16, -0.24)
+    new THREE.Vector3(-0.18, 0.42, -0.14),
+    new THREE.Vector3(-0.34, 0.33, -0.22),
+    new THREE.Vector3(-0.42, 0.16, -0.24)
   ]);
-  const hatCone = new THREE.Mesh(createTaperedCurveGeometry(hatCurve, 0.215, 0.032, 26, 16), coatMat);
+  const hatCone = new THREE.Mesh(createTaperedCurveGeometry(hatCurve, 0.21, 0.032, 26, 16), coatMat);
   hatCone.castShadow = true;
   hatGroup.add(hatCone);
 
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.092, 16, 16), whiteFurMat);
-  pom.position.set(-0.44, 0.13, -0.24);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 16), whiteFurMat);
+  pom.position.set(-0.43, 0.13, -0.24);
   pom.castShadow = true;
   hatGroup.add(pom);
 
-  /* --- Woven Burlap Over-the-Shoulder Gift Sack --- */
   const sackPivot = new THREE.Group();
   sackPivot.position.set(0.18, 0.56, -0.24);
   spine.add(sackPivot);
 
   const sackProfile = [
     new THREE.Vector2(0.01, -0.92),
-    new THREE.Vector2(0.37, -0.86),
-    new THREE.Vector2(0.57, -0.58),
-    new THREE.Vector2(0.55, -0.2),
+    new THREE.Vector2(0.36, -0.86),
+    new THREE.Vector2(0.56, -0.58),
+    new THREE.Vector2(0.54, -0.2),
     new THREE.Vector2(0.36, 0.08),
     new THREE.Vector2(0.2, 0.22),
     new THREE.Vector2(0.29, 0.34),
@@ -512,8 +342,8 @@ function buildArticulatedGrinch() {
   sackPivot.add(sackBody);
 
   const rope = new THREE.Mesh(
-    new THREE.TorusGeometry(0.215, 0.028, 10, 22),
-    new THREE.MeshStandardMaterial({ color: 0xdfb155, roughness: 0.72 })
+    new THREE.TorusGeometry(0.21, 0.025, 8, 22),
+    new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.75 })
   );
   rope.rotation.x = Math.PI / 2;
   rope.position.set(0, 0.22, 0);
@@ -530,7 +360,7 @@ function buildArticulatedGrinch() {
   ].map((cfg) => {
     const m = new THREE.Mesh(
       new THREE.BoxGeometry(0.18, 0.18, 0.18),
-      new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.38 })
+      new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.42 })
     );
     m.position.set(...cfg.pos);
     m.rotation.set(...cfg.rot);
@@ -540,9 +370,7 @@ function buildArticulatedGrinch() {
   });
 
   let currentState = 'idle';
-  let currentExpr = 'mischief';
   let animTime = 0;
-  let globalTime = 0;
   let sackFullness = 0;
   let sackPulse = 0;
   let headLookAngle = 0;
@@ -554,17 +382,12 @@ function buildArticulatedGrinch() {
     }
   }
 
-  function setExpression(expr) {
-    currentExpr = expr;
-    const isShocked = expr === 'shock' || expr === 'defeat';
-    grinGroup.visible = !isShocked;
-    shockMouth.visible = isShocked;
-  }
-
   function addGiftToSack(count) {
     sackFullness = Math.min(count, 3);
     sackPulse = 1.0;
-    peekGifts.forEach((g, idx) => { g.visible = idx < sackFullness; });
+    peekGifts.forEach((g, idx) => {
+      g.visible = idx < sackFullness;
+    });
   }
 
   function popTopGiftFromSack() {
@@ -591,22 +414,12 @@ function buildArticulatedGrinch() {
 
   function update(dt) {
     animTime += dt;
-    globalTime += dt;
     sackPulse = Math.max(0, sackPulse - dt * 2.6);
 
     const fullnessScale = 0.84 + sackFullness * 0.1 + Math.sin(sackPulse * Math.PI) * 0.16;
     sackBody.scale.set(fullnessScale * 0.96, fullnessScale, fullnessScale * 1.06);
 
     const t = animTime;
-
-    // Periodic natural blink + wide-eyed shock / smug squint
-    const blinkCycle = globalTime % 3.8;
-    const blinkAmt = blinkCycle < 0.14 ? Math.sin((blinkCycle / 0.14) * Math.PI) : 0;
-    const lidExprOffset = (currentExpr === 'shock' || currentExpr === 'defeat') ? -0.34 : currentExpr === 'smug' ? 0.16 : 0;
-
-    eyelids.forEach((el) => {
-      el.mesh.rotation.x = el.baseX + lidExprOffset + blinkAmt * 1.05;
-    });
 
     if (currentState === 'sneak') {
       const w = t * 6.4;
@@ -665,9 +478,8 @@ function buildArticulatedGrinch() {
       rightLeg.hip.rotation.x = -0.18;
       rightLeg.knee.rotation.x = 0.3;
 
-      // Cheeky teasing wave / finger wag with left arm
-      leftArm.shoulder.rotation.set(-0.92 + Math.sin(t * 12) * 0.22, 0.35, -0.38);
-      leftArm.elbow.rotation.x = -1.15 + Math.cos(t * 12) * 0.18;
+      leftArm.shoulder.rotation.set(-0.65 + Math.sin(t * 10) * 0.18, 0.3, -0.35);
+      leftArm.elbow.rotation.x = -1.15;
       rightArm.shoulder.rotation.set(-1.45, -0.18, 0.24);
       rightArm.elbow.rotation.x = -1.25;
 
@@ -675,25 +487,6 @@ function buildArticulatedGrinch() {
       head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, headLookAngle, 0.15);
       hatGroup.rotation.z = Math.sin(t * 12) * 0.1;
       sackPivot.rotation.x = bounce * 1.4;
-    } else if (currentState === 'hint') {
-      // Reluctant chin-tap / shrug gesture when giving Siya a clue
-      pelvis.position.y = 0.93 + Math.sin(t * 3) * 0.015;
-      spine.rotation.x = 0.14;
-      spine.rotation.z = -0.06;
-
-      leftLeg.hip.rotation.x = -0.16;
-      leftLeg.knee.rotation.x = 0.28;
-      rightLeg.hip.rotation.x = -0.16;
-      rightLeg.knee.rotation.x = 0.28;
-
-      leftArm.shoulder.rotation.set(-1.25, 0.45, -0.15);
-      leftArm.elbow.rotation.x = -1.55 + Math.sin(t * 5) * 0.1;
-      rightArm.shoulder.rotation.set(-1.35, -0.2, 0.22);
-      rightArm.elbow.rotation.x = -1.2;
-
-      head.rotation.x = -0.06;
-      head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, 0.28, 0.12);
-      hatGroup.rotation.z = 0.08;
     } else if (currentState === 'defeat') {
       const flail = Math.sin(t * 18);
       pelvis.position.y = 0.86 + Math.abs(Math.sin(t * 11)) * 0.12;
@@ -737,44 +530,32 @@ function buildArticulatedGrinch() {
       hatGroup.rotation.z = -0.16 + Math.sin(w) * 0.16;
       sackPivot.rotation.x = Math.sin(w * 2) * 0.14;
     } else {
-      // Expressive breathing idle with subtle watchful glance
       pelvis.position.y = 0.94 + Math.sin(t * 2.2) * 0.02;
-      spine.rotation.x = 0.16 + Math.sin(t * 1.8) * 0.015;
-      spine.rotation.z = Math.sin(t * 1.1) * 0.02;
+      spine.rotation.x = 0.16;
+      spine.rotation.z = 0;
       leftLeg.hip.rotation.x = -0.16;
       leftLeg.knee.rotation.x = 0.28;
       rightLeg.hip.rotation.x = -0.16;
       rightLeg.knee.rotation.x = 0.28;
-      leftArm.shoulder.rotation.set(-0.42 + Math.sin(t * 2.0) * 0.06, 0.12, -0.18);
-      leftArm.elbow.rotation.x = -0.78;
+      leftArm.shoulder.rotation.set(-0.35, 0, -0.18);
+      leftArm.elbow.rotation.x = -0.65;
       rightArm.shoulder.rotation.set(-1.35, -0.2, 0.22);
       rightArm.elbow.rotation.x = -1.2;
       head.rotation.x = -0.1;
-      head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, Math.sin(t * 0.9) * 0.16 + headLookAngle, 0.08);
-      hatGroup.rotation.z = Math.sin(t * 1.6) * 0.03;
+      head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, headLookAngle, 0.1);
     }
 
-    // Dynamic expressive eyebrows
     brows.forEach((b) => {
-      let yOff = 0;
-      let rotOff = 0;
-      if (currentExpr === 'shock' || currentExpr === 'defeat') {
-        yOff = 0.044;
-        rotOff = b.side * 0.42; // Raised worried/shocked arch!
-      } else if (currentExpr === 'reluctant') {
-        yOff = b.side === 1 ? 0.028 : -0.008; // Asymmetric raised eyebrow!
-      } else if (currentState === 'gloat') {
-        yOff = 0.014 * Math.sin(t * 10);
-      }
-      b.mesh.position.y = b.baseY + yOff;
-      b.mesh.rotation.z = b.baseRotZ + rotOff;
+      b.mesh.position.y =
+        b.baseY +
+        (currentState === 'gloat' ? 0.015 * Math.sin(t * 10) : 0) +
+        (currentState === 'defeat' ? 0.032 : 0);
     });
   }
 
   return {
     group: root,
     setState,
-    setExpression,
     addGiftToSack,
     popTopGiftFromSack,
     resetSack,
@@ -785,14 +566,9 @@ function buildArticulatedGrinch() {
 }
 
 export async function createGrinchCharacter(scene) {
-  // Flip to true if you drop a custom rigged model at assets/models/grinch.glb
-  const USE_CUSTOM_GLB = false;
-
   const procedural = buildArticulatedGrinch();
   procedural.group.visible = false;
   scene.add(procedural.group);
-
-  if (!USE_CUSTOM_GLB) return procedural;
 
   try {
     const res = await fetch('assets/models/grinch.glb', { method: 'HEAD' });
@@ -831,7 +607,6 @@ export async function createGrinchCharacter(scene) {
         sneak: findClip(['sneak', 'walk']),
         grab: findClip(['grab', 'pick']),
         gloat: findClip(['taunt', 'laugh', 'idle']),
-        hint: findClip(['idle']),
         defeat: findClip(['defeat', 'lose', 'shock', 'idle']),
         run: findClip(['run', 'sprint'])
       };
@@ -848,7 +623,6 @@ export async function createGrinchCharacter(scene) {
           if (activeAction) activeAction.fadeOut(0.22);
           activeAction = next;
         },
-        setExpression() {},
         addGiftToSack() {},
         popTopGiftFromSack() {},
         resetSack() {},
@@ -862,7 +636,7 @@ export async function createGrinchCharacter(scene) {
       };
     }
   } catch {
-    // Fallback cleanly to articulated 3D Grinch rig.
+    // Use articulated 3D Grinch rig seamlessly.
   }
 
   return procedural;

@@ -2,7 +2,6 @@ import { createLivingRoomScene } from './scenes.js';
 import { createRoomAnimator } from './animations.js';
 import { createGrinchCharacter } from './grinch.js';
 import { createSnowyForest } from './forest.js';
-import { createAudioEngine } from './audio.js';
 import { launchWordleGame, launchCrosswordGame, launchMysteryGame } from './games.js';
 
 /* ---------- Customize Siya's Personalized Christmas Message Here ---------- */
@@ -10,9 +9,6 @@ const FINALE_MESSAGE = {
   body: 'You outsmarted the Grinch, rescued every single present, and brought all the Christmas magic home! Your three real Secret Santa surprises are waiting for you in person—may your holiday be filled with warmth, laughter, and wonder.',
   signature: 'With lots of festive cheer, your Secret Santa 🎄✨'
 };
-
-/* ---------- Optional Custom MP3 Toggle (flip to true after adding assets/audio/christmas-theme.mp3) ---------- */
-const USE_CUSTOM_MP3 = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,7 +45,7 @@ const giftSlots = [...document.querySelectorAll('.gift-slot')];
 if (finaleMessageEl) finaleMessageEl.textContent = FINALE_MESSAGE.body;
 if (finaleSignatureEl) finaleSignatureEl.textContent = FINALE_MESSAGE.signature;
 
-const audio = createAudioEngine({ useCustomMp3: USE_CUSTOM_MP3 });
+// Build Living Room, Snowy Forest, and Grinch rig
 const room = createLivingRoomScene(sceneContainer);
 const forest = createSnowyForest(room.scene);
 const animator = createRoomAnimator(room);
@@ -63,10 +59,6 @@ let showdownBusy = false;
 function hideLoadingVeil() {
   loadingVeil.classList.add('is-hidden');
   loadingVeil.setAttribute('aria-hidden', 'true');
-}
-
-function setCinemaBars(active) {
-  document.body.classList.toggle('cinematic-bars', active);
 }
 
 createGrinchCharacter(room.scene)
@@ -94,14 +86,14 @@ window.addEventListener('resize', resizeConfetti);
 
 const CONFETTI_COLORS = ['#f4d180', '#e85a50', '#58c97b', '#f2b5c4', '#fff5de', '#78c2f0'];
 
-function launchConfettiBurst(count = 140) {
+function launchConfettiBurst(count = 135) {
   const w = confettiCanvas.width;
   const h = confettiCanvas.height;
   for (let i = 0; i < count; i++) {
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
-    const speed = 6 + Math.random() * 11.5;
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+    const speed = 6 + Math.random() * 11;
     confettiParticles.push({
-      x: w * (0.24 + Math.random() * 0.52),
+      x: w * (0.25 + Math.random() * 0.5),
       y: h * (0.58 + Math.random() * 0.14),
       vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 4,
       vy: Math.sin(angle) * speed - Math.random() * 3,
@@ -111,7 +103,7 @@ function launchConfettiBurst(count = 140) {
       vRot: (Math.random() - 0.5) * 0.24,
       isStar: i % 5 === 0,
       life: 1.0,
-      decay: 0.0044 + Math.random() * 0.0044
+      decay: 0.0045 + Math.random() * 0.0045
     });
   }
   if (!confettiRunning) {
@@ -160,7 +152,7 @@ function tickConfetti() {
   }
 }
 
-/* ---------- HUD & Story Helpers ---------- */
+/* ---------- Inventory HUD ---------- */
 function updateGiftHud(count) {
   giftHud.hidden = count === 0;
   giftCountEl.textContent = String(count);
@@ -169,6 +161,7 @@ function updateGiftHud(count) {
   });
 }
 
+/* ---------- Story Card & Grinch Dialogue Helpers ---------- */
 function showStory(k, h, p, primaryLabel, primaryFn, secondaryLabel = null, secondaryFn = null) {
   kicker.textContent = k;
   title.textContent = h;
@@ -204,14 +197,178 @@ function showGrinchSpeech(text, autoHideMs = 0) {
   }
 }
 
+/* ---------- Christmas Music Box & Sound Effects ---------- */
+let soundOn = false;
+let audioCtx = null;
+let melodyTimer = null;
+let step = 0;
+
+const bgAudio = new Audio('assets/audio/christmas-theme.mp3');
+bgAudio.loop = true;
+bgAudio.volume = 0.42;
+let usingMp3 = false;
+
+const melody = [
+  [392.0, 196.0], [523.25, 261.63], [523.25, null], [587.33, null], [523.25, null], [493.88, null],
+  [440.0, 220.0], [440.0, null], [440.0, null], [587.33, 293.66], [587.33, null], [659.25, null],
+  [587.33, null], [523.25, null], [493.88, 246.94], [392.0, null], [392.0, null], [659.25, 261.63],
+  [659.25, null], [698.46, null], [659.25, null], [587.33, null], [523.25, 220.0], [440.0, null]
+];
+
+function ensureAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playMusicBoxNote(freq, gainPeak = 0.04, duration = 1.05) {
+  if (!audioCtx || !freq) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const overtone = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = 'sine';
+  overtone.type = 'triangle';
+  osc.frequency.value = freq;
+  overtone.frequency.value = freq * 2;
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.025);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc.connect(gain);
+  overtone.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start(now);
+  overtone.start(now);
+  osc.stop(now + duration + 0.05);
+  overtone.stop(now + duration + 0.05);
+}
+
+function playSfx(type) {
+  if (!soundOn) return;
+  ensureAudioCtx();
+  const now = audioCtx.currentTime;
+
+  if (type === 'doorOpen') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(215, now + 0.55);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.02, now + 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.68);
+  } else if (type === 'pack') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(590, now + 0.18);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.055, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  } else if (type === 'gloat') {
+    [330, 392, 311, 370].forEach((f, idx) => {
+      setTimeout(() => playMusicBoxNote(f, 0.045, 0.24), idx * 145);
+    });
+  } else if (type === 'bounce1') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(210, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.16);
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  } else if (type === 'doorSlam') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(115, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.26);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.32);
+  } else if (type === 'sparklePickup' || type === 'win') {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      setTimeout(() => playMusicBoxNote(f, 0.055, 0.72), idx * 90);
+    });
+  } else if (type === 'cheerCast') {
+    [587.33, 783.99, 1046.5].forEach((f, idx) => {
+      setTimeout(() => playMusicBoxNote(f, 0.05, 0.45), idx * 65);
+    });
+  } else if (type === 'finaleFanfare') {
+    const fanfare = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5];
+    fanfare.forEach((f, idx) => {
+      setTimeout(() => playMusicBoxNote(f, 0.06, 1.1), idx * 120);
+    });
+  } else if (type === 'footprints' || type === 'hint') {
+    [392, 440, 493.88].forEach((f, idx) => {
+      setTimeout(() => playMusicBoxNote(f, 0.032, 0.45), idx * 120);
+    });
+  } else if (type === 'tap') {
+    playMusicBoxNote(620, 0.018, 0.12);
+  } else if (type === 'wrong' || type === 'softBump') {
+    playMusicBoxNote(246.94, 0.035, 0.22);
+    setTimeout(() => playMusicBoxNote(207.65, 0.035, 0.28), 110);
+  }
+}
+
+function startSynthMelody() {
+  ensureAudioCtx();
+  const tickNote = () => {
+    if (!soundOn) return;
+    const [lead, bass] = melody[step++ % melody.length];
+    playMusicBoxNote(lead, 0.032, 0.95);
+    if (bass) playMusicBoxNote(bass, 0.018, 1.35);
+  };
+  tickNote();
+  melodyTimer = setInterval(tickNote, 480);
+}
+
+function stopAudio() {
+  if (melodyTimer) clearInterval(melodyTimer);
+  melodyTimer = null;
+  if (usingMp3) bgAudio.pause();
+}
+
 $('soundToggle').addEventListener('click', async () => {
-  const isOn = await audio.toggle();
-  $('soundLabel').textContent = isOn ? 'Sound on' : 'Sound off';
-  $('soundIcon').textContent = isOn ? '♫' : '♪';
-  $('soundToggle').setAttribute('aria-pressed', String(isOn));
+  soundOn = !soundOn;
+  $('soundLabel').textContent = soundOn ? 'Sound on' : 'Sound off';
+  $('soundIcon').textContent = soundOn ? '♫' : '♪';
+  $('soundToggle').setAttribute('aria-pressed', String(soundOn));
+
+  if (!soundOn) {
+    stopAudio();
+    return;
+  }
+
+  try {
+    await bgAudio.play();
+    usingMp3 = true;
+  } catch {
+    usingMp3 = false;
+    startSynthMelody();
+  }
 });
 
-/* ---------- Reset Adventure ---------- */
+/* ---------- Full Adventure Reset Helper ---------- */
 function resetToWelcome() {
   if (activeGame) {
     activeGame.destroy();
@@ -223,7 +380,6 @@ function resetToWelcome() {
   unwrapPrompt.hidden = true;
   finaleOverlay.hidden = true;
   reopenCardBtn.hidden = true;
-  setCinemaBars(false);
   document.body.classList.remove('showdown-active', 'scene-revealed');
   showGrinchSpeech(null);
   updateGiftHud(0);
@@ -247,28 +403,26 @@ function startScene2Heist() {
   showGrinchSpeech(null);
   updateGiftHud(0);
   document.body.classList.add('scene-revealed');
-  setCinemaBars(true);
   captionText.textContent = "SCENE 2 · THE GRINCH'S SURPRISE ATTACK";
 
   animator.playHeistSequence({
     onCue(cue) {
-      if (cue === 'doorOpen') audio.playSfx('doorOpen');
-      else if (cue.startsWith('pack_')) audio.playSfx('pack');
-      else if (cue === 'gloat') audio.playSfx('gloat');
-      else if (cue === 'bounce1') audio.playSfx('bounce1');
-      else if (cue === 'doorSlam') audio.playSfx('doorSlam');
+      if (cue === 'doorOpen') playSfx('doorOpen');
+      else if (cue.startsWith('pack_')) playSfx('pack');
+      else if (cue === 'gloat') playSfx('gloat');
+      else if (cue === 'bounce1') playSfx('bounce1');
+      else if (cue === 'doorSlam') playSfx('doorSlam');
     },
     onSpeech(line) {
       showGrinchSpeech(line);
     },
     onComplete() {
-      setCinemaBars(false);
       startScene3Pickup();
     }
   });
 }
 
-/* ---------- Scene 3: First Present & Snowy Forest ---------- */
+/* ---------- Scene 3: Siya Finds the First Present & Follows Green Footprints ---------- */
 function startScene3Pickup() {
   captionText.textContent = 'SCENE 3 · ONE PRESENT FELL OUT!';
   showStory(
@@ -281,11 +435,11 @@ function startScene3Pickup() {
       pickupPrompt.hidden = false;
       animator.enableGiftPickup(() => {
         pickupPrompt.hidden = true;
-        audio.playSfx('sparklePickup');
+        playSfx('sparklePickup');
         updateGiftHud(1);
 
         setTimeout(() => {
-          audio.playSfx('footprints');
+          playSfx('footprints');
           animator.revealIndoorFootprints();
           captionText.textContent = 'SCENE 3 · GREEN FOOTPRINTS IN THE SNOW';
         }, 250);
@@ -313,8 +467,7 @@ pickupButton.addEventListener('click', () => {
 function startForestJourney() {
   overlay.hidden = true;
   showGrinchSpeech(null);
-  audio.playSfx('doorOpen');
-  setCinemaBars(true);
+  playSfx('doorOpen');
   animator.beginDoorwayGlide();
 
   setTimeout(() => {
@@ -325,22 +478,21 @@ function startForestJourney() {
     captionText.textContent = 'SCENE 3 · FOLLOWING THE SNOWY TRAIL';
     animator.enterSnowyForest({
       onSpotted() {
-        audio.playSfx('gloat');
+        playSfx('gloat');
         showGrinchSpeech('Hehehe! You followed my footprints all the way out here, Siya? Good luck winning the other two back!');
       },
       onArrived() {
-        setCinemaBars(false);
         captionText.textContent = 'THE SNOWY FOREST · THE GRINCH AWAITS';
         setTimeout(() => {
           showGrinchSpeech(null);
           showStory(
             'THE GRINCH IS FOUND',
             'Beat his three Christmas challenges!',
-            'Your first present is safe with you, Siya, and you have cornered the Grinch in his snowy forest hideout. Outsmart him in his first puzzle—Christmas Wordle—to rattle his mischievous plan!',
+            'Your first present is safe with you, Siya, and you have cornered the Grinch in the snowy forest. Outsmart him in his first puzzle—Christmas Wordle—to rattle his mischievous plan!',
             'Start Challenge 1: Christmas Wordle',
             () => startScene4Wordle()
           );
-        }, 1300);
+        }, 1350);
       }
     });
 
@@ -358,7 +510,7 @@ function startScene4Wordle() {
   showGrinchSpeech('Think you know Christmas words, Siya? Let’s see you guess mine!', 3400);
 
   activeGame = launchWordleGame(gameOverlay, {
-    onSfx(name) { audio.playSfx(name); },
+    onSfx(name) { playSfx(name); },
     onReaction(type) { animator.triggerGrinchReaction(type); },
     onSpeech(line) { showGrinchSpeech(line, line ? 3000 : 0); },
     onWin(solvedWord) {
@@ -388,7 +540,7 @@ function startScene5Crossword() {
   showGrinchSpeech('Lucky guess, Siya! Let’s see how you handle my Christmas Crossword!', 3500);
 
   activeGame = launchCrosswordGame(gameOverlay, {
-    onSfx(name) { audio.playSfx(name); },
+    onSfx(name) { playSfx(name); },
     onReaction(type) { animator.triggerGrinchReaction(type); },
     onSpeech(line) { showGrinchSpeech(line, line ? 3000 : 0); },
     onWin() {
@@ -418,7 +570,7 @@ function startScene6Mystery() {
   showGrinchSpeech('No way you crack my secret sack code, Siya! Hehehe!', 3600);
 
   activeGame = launchMysteryGame(gameOverlay, {
-    onSfx(name) { audio.playSfx(name); },
+    onSfx(name) { playSfx(name); },
     onReaction(type) { animator.triggerGrinchReaction(type); },
     onSpeech(line) { showGrinchSpeech(line, line ? 3000 : 0); },
     onWin(decodedWord) {
@@ -430,7 +582,7 @@ function startScene6Mystery() {
       showStory(
         'ALL 3 CHALLENGES CLEARED!',
         `Secret code "${decodedWord}" unlocked!`,
-        'You solved every single puzzle, Siya! The Grinch is cornered in his snowy hideout—step forward for the Final Showdown and win back your remaining two presents!',
+        'You solved every single puzzle, Siya! The Grinch is cornered in the snowy clearing—step forward for the Final Showdown and win back your remaining two presents!',
         'Face the Grinch!',
         () => startScene7Showdown()
       );
@@ -449,7 +601,7 @@ function startScene7Showdown() {
   animator.startFinalShowdown();
 
   cheerStars.forEach((s) => s.classList.remove('is-lit'));
-  showdownHint.textContent = "Unleash 3 bursts of Christmas cheer to shatter the Grinch's mischief shield and rescue your presents!";
+  showdownHint.textContent = 'Unleash 3 bursts of Christmas cheer to defeat the Grinch and rescue your presents!';
   showdownBtnLabel.textContent = 'Send Christmas Cheer! (1 / 3)';
   showdownBtn.disabled = false;
   showdownBar.hidden = false;
@@ -463,7 +615,7 @@ showdownBtn.addEventListener('click', () => {
   showdownBtn.disabled = true;
   showdownHits++;
 
-  audio.playSfx('cheerCast');
+  playSfx('cheerCast');
   if (cheerStars[showdownHits - 1]) {
     cheerStars[showdownHits - 1].classList.add('is-lit');
   }
@@ -471,17 +623,17 @@ showdownBtn.addEventListener('click', () => {
   animator.triggerShowdownStrike(showdownHits, {
     onHit(stepNum) {
       if (stepNum === 1) {
-        audio.playSfx('shieldBreak');
+        playSfx('bounce1');
         showGrinchSpeech('Whoa!! Hey—watch it with all that Christmas cheer, Siya!');
-        showdownHint.textContent = 'His mischief shield is cracking! Send another burst of holiday magic!';
+        showdownHint.textContent = 'He is losing his balance! Send another burst of holiday magic!';
         showdownBtnLabel.textContent = 'Send Christmas Cheer! (2 / 3)';
         setTimeout(() => {
           showdownBusy = false;
           showdownBtn.disabled = false;
         }, 650);
       } else if (stepNum === 2) {
-        audio.playSfx('shieldBreak');
-        showGrinchSpeech('Stop that! My shield is failing and these presents are slipping!');
+        playSfx('bounce1');
+        showGrinchSpeech('Stop that! My sack is shaking—these presents are slipping!');
         showdownHint.textContent = 'One last burst will defeat him for good!';
         showdownBtnLabel.textContent = 'Final Christmas Burst! (3 / 3)';
         setTimeout(() => {
@@ -490,18 +642,16 @@ showdownBtn.addEventListener('click', () => {
         }, 650);
       } else if (stepNum === 3) {
         showdownBar.hidden = true;
-        setCinemaBars(true);
-        audio.playSfx('finaleFanfare');
+        playSfx('finaleFanfare');
         showGrinchSpeech('NOOOOO! Christmas is saved!');
       }
     },
     onGiftsReturned() {
-      audio.playSfx('sparklePickup');
+      playSfx('sparklePickup');
       updateGiftHud(3);
       captionText.textContent = 'ALL 3 PRESENTS RECOVERED!';
     },
     onDefeatComplete() {
-      setCinemaBars(false);
       document.body.classList.remove('showdown-active');
       showGrinchSpeech(null);
       showStory(
@@ -524,8 +674,7 @@ function startScene8Finale() {
   setTimeout(() => {
     captionText.textContent = 'SCENE 8 · ALL THREE PRESENTS ARE HOME';
     animator.enterChristmasFinale(() => {
-      launchConfettiBurst(155);
-      setTimeout(() => launchConfettiBurst(95), 420);
+      launchConfettiBurst(150);
       finaleOverlay.hidden = false;
       captionText.textContent = 'MERRY CHRISTMAS, SIYA! 🎄✨';
     });
@@ -539,8 +688,8 @@ function startScene8Finale() {
 
 unwrapButton.addEventListener('click', () => {
   unwrapPrompt.hidden = true;
-  audio.playSfx('finaleFanfare');
-  launchConfettiBurst(115);
+  playSfx('finaleFanfare');
+  launchConfettiBurst(110);
   animator.triggerUnwrapAll();
 });
 
@@ -549,16 +698,16 @@ room.renderer.domElement.addEventListener('pointerdown', () => {
     requestAnimationFrame(() => {
       if (room.finaleSparkles.points.visible) {
         unwrapPrompt.hidden = true;
-        audio.playSfx('finaleFanfare');
-        launchConfettiBurst(115);
+        playSfx('finaleFanfare');
+        launchConfettiBurst(110);
       }
     });
   }
 });
 
 $('moreConfettiBtn').addEventListener('click', () => {
-  audio.playSfx('sparklePickup');
-  launchConfettiBurst(145);
+  playSfx('sparklePickup');
+  launchConfettiBurst(140);
 });
 
 $('admireRoomBtn').addEventListener('click', () => {
@@ -573,4 +722,4 @@ reopenCardBtn.addEventListener('click', () => {
 
 $('replayAdventureBtn').addEventListener('click', resetToWelcome);
 $('celebrateButton').addEventListener('click', startScene2Heist);
-window.addEventListener('beforeunload', audio.stop);
+window.addEventListener('beforeunload', stopAudio);
