@@ -1,36 +1,33 @@
 # Operation: Save Siya's Christmas 🎄
 
-A personalized, interactive 3D Christmas Secret Santa adventure built for Siya. Designed to feel like a short interactive Christmas movie right in the browser, it combines a live **Three.js** 3D environment, character animations, sound effects, and three festive mini-games—deployable directly on GitHub Pages with no build step required.
+A personalized, cinematic 3D Secret Santa Christmas adventure built for Siya using HTML, CSS, ES Modules JavaScript, and Three.js—optimized for desktop and mobile browsers and deployable directly on GitHub Pages.
 
-## ✨ Story & Gameplay
+## ✨ What's New in Cinematic v3
 
-1. **Scene 1 — Christmas Welcome:** A warm, animated 3D Christmas living room featuring a twinkling tree, flickering fireplace, falling snow outside the window, and a music-box audio toggle.
-2. **Scene 2 — The Grinch's Surprise Attack:** The wooden entrance door swings open and the Grinch sneaks in, steals all three wrapped presents into his sack, and flees—accidentally dropping one orange present on the rug.
-3. **Scene 3 — The First Present & Snowy Forest:** Siya picks up the dropped present (kept safe and wrapped in the HUD) and follows a glowing trail of green footprints out into a moonlit 3D snowy forest.
-4. **Scene 4 — Mini-Game 1: Christmas Wordle:** A 5-letter Christmas word puzzle with 6 attempts, hints, and no timer, with live Grinch reactions.
-5. **Scene 5 — Mini-Game 2: Christmas Crossword:** A 5-word interconnected Christmas crossword with clear clues, hints, and no timer.
-6. **Scene 6 — Mini-Game 3: Mystery Challenge:** A Christmas symbol-decoding riddle to unlock the Grinch's secret sack code.
-7. **Scene 7 — Final Showdown:** Unleash three bursts of Christmas cheer to defeat the Grinch and recover the remaining two presents.
-8. **Scene 8 — Christmas Finale:** Return to the living room to unwrap all three presents together with confetti, sparkles, fanfare, and a personalized Christmas message.
+- **Cinematic Presentation Across All 8 Scenes:** Widescreen movie letterbox bars engage smoothly during cutscenes (Scene 2 Heist, Scene 3 Forest Trail, Scene 7 Defeat).
+- **Enhanced 3D Living Room:** Warm PMREM studio reflections, volumetric winter moonlight shaft through the 4-pane window, festive doorway garland with twinkling lights, 8-tier pine tree with clearcoated glass baubles and fairy-light halos, carved brick fireplace with rising sparks, candles, and `"S"` monogram stocking, hot-cocoa & cookie side table, and patterned openable gift boxes that reveal rising golden mystery stars in Scene 8.
+- **Overhauled Moonlit Snowy Forest:** 118 snow-laden pine trees rendered with `THREE.InstancedMesh` for a dense Pixar-style winter valley at 60fps, distant snow-capped alpine mountains, shimmering Aurora Borealis curtains, rustic snow-dusted trail fence posts, warm storybook lanterns, floating golden fireflies, and the Grinch's snowy hideout camp (getaway sleigh, crate, and green lantern).
+- **Expressive 3D Grinch Rig:** Tactile procedural fur, shearling trim, velvet coat, woven burlap sack, blinking eyelids, and live facial expressions (`mischief`, `smug`, `reluctant`, `shock`, `defeat`) with animated eyebrow shapes, shocked "O" mouth, and hand gestures.
+- **Upgraded Mini-Games & Final Showdown:** Challenge progress tracker (`1 · Wordle`, `2 · Crossword`, `3 · Mystery`), beveled 3D-feel tiles, a 3D emerald mischief shield around the Grinch that cracks and shatters with 3D golden starburst particles and snow shockwaves in Scene 7, plus a dedicated polyphonic celesta & sleigh-bell Web Audio engine (`js/audio.js`).
+- **Performance Optimizations:** `THREE.InstancedMesh` batching (forest pines, fence posts, wreath fronds/berries), shared materials & geometries, zero per-frame garbage-collection allocations in the render loop, adaptive mobile shadow/DPR scaling, and automatic pause when switching browser tabs.
 
-## 📁 Project Structure
+## 💻 Local Preview
 
-```text
-operation-save-siya/
-├── index.html
-├── README.md
-├── css/
-│   ├── style.css
-│   └── games.css
-├── js/
-│   ├── script.js
-│   ├── scenes.js
-│   ├── animations.js
-│   ├── grinch.js
-│   ├── forest.js
-│   └── games.js
-└── assets/                  # Optional custom media
-    ├── audio/
-    │   └── christmas-theme.mp3
-    └── models/
-        └── grinch.glb
+1. Extract `operation-save-siya-cinematic-v3.zip`.
+2. Open the `operation-save-siya` folder in your terminal (on Windows, click the File Explorer address bar, type `cmd`, and press **Enter**).
+3. Run:
+   ```bash
+   python -m http.server 8000
+   ```
+4. Open `http://localhost:8000` in Chrome.
+
+## 🎨 Optional Customizations
+
+- **Edit Siya's Finale Message:** Update `FINALE_MESSAGE` at the top of `js/script.js`.
+- **Add Background Christmas Music:** Place your track at `assets/audio/christmas-theme.mp3` and set `USE_CUSTOM_MP3 = true;` at the top of `js/script.js`.
+- **Use a Custom Rigged 3D Grinch Model:** Place your `.glb` at `assets/models/grinch.glb` and set `USE_CUSTOM_GLB = true;` near the bottom of `js/grinch.js`.
+
+## 🚀 Deploy to GitHub Pages
+
+1. Upload the **contents** of `operation-save-siya/` (`index.html`, `README.md`, `css/`, `js/`, `assets/`) to the root of a Public GitHub repository.
+2. Go to **Settings → Pages** → **Deploy from a branch** → select `main` and `/ (root)` → **Save**.

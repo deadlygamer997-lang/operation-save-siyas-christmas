@@ -14,7 +14,7 @@ function createCheerStarMesh() {
   const group = new THREE.Group();
   const shape = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? 0.34 : 0.15;
+    const r = i % 2 === 0 ? 0.36 : 0.16;
     const a = (i * Math.PI) / 5 + Math.PI / 2;
     if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
     else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
@@ -33,16 +33,132 @@ function createCheerStarMesh() {
   const mesh = new THREE.Mesh(
     geo,
     new THREE.MeshStandardMaterial({
-      color: 0xffe474,
-      emissive: 0xffc32b,
-      emissiveIntensity: 2.2,
-      roughness: 0.18
+      color: 0xffe67a,
+      emissive: 0xffc632,
+      emissiveIntensity: 2.5,
+      roughness: 0.15,
+      metalness: 0.6
     })
   );
-  const glow = new THREE.PointLight(0xffd25a, 6.0, 9.0, 1.5);
+  const glow = new THREE.PointLight(0xffd25a, 7.0, 10.5, 1.45);
   group.add(mesh, glow);
   group.visible = false;
   return group;
+}
+
+/**
+ * Scene 7: Magical 3D Golden Burst + Expanding Shockwave Ring when Siya's Christmas Cheer hits!
+ */
+function createShowdownBurstFX(scene, glowTex) {
+  // 1) Grinch's glowing emerald mischief shield (cracks & shrinks on each hit)
+  const shieldMat = new THREE.MeshBasicMaterial({
+    color: 0x5ee846,
+    transparent: true,
+    opacity: 0.24,
+    wireframe: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(1.58, 1), shieldMat);
+  shield.visible = false;
+  scene.add(shield);
+
+  // 2) Expanding golden snow shockwave ring
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xffe07d,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.72, 42), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.visible = false;
+  scene.add(ring);
+
+  // 3) 72-particle 3D golden star explosion pool
+  const count = 72;
+  const pos = new Float32Array(count * 3);
+  const vel = new Float32Array(count * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    map: glowTex,
+    color: 0xffe484,
+    size: 0.34,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const points = new THREE.Points(geo, mat);
+  points.visible = false;
+  scene.add(points);
+
+  let activeTime = -1;
+  let duration = 1.0;
+
+  function trigger(origin, isFinal = false) {
+    activeTime = 0;
+    duration = isFinal ? 1.45 : 0.95;
+    ring.position.set(origin.x, 0.08, origin.z);
+    ring.scale.setScalar(0.5);
+    ring.visible = true;
+    ringMat.opacity = 0.85;
+
+    const speedMul = isFinal ? 6.2 : 4.2;
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = origin.x;
+      pos[i * 3 + 1] = origin.y;
+      pos[i * 3 + 2] = origin.z;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const spd = (0.45 + Math.random() * 0.85) * speedMul;
+      vel[i * 3] = Math.sin(phi) * Math.cos(theta) * spd;
+      vel[i * 3 + 1] = Math.abs(Math.cos(phi)) * spd + 1.4;
+      vel[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * spd;
+    }
+    geo.attributes.position.needsUpdate = true;
+    points.visible = true;
+    mat.opacity = 1.0;
+  }
+
+  function update(dt) {
+    if (activeTime < 0) return;
+    activeTime += dt;
+    const p = Math.min(activeTime / duration, 1);
+
+    // Expand & fade ground shockwave
+    const rScale = 0.5 + p * 6.8;
+    ring.scale.setScalar(rScale);
+    ringMat.opacity = (1 - p) * 0.78;
+
+    // Gravity arc on burst sparkles
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] += vel[i * 3] * dt;
+      pos[i * 3 + 1] += vel[i * 3 + 1] * dt;
+      pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+      vel[i * 3 + 1] -= 6.5 * dt;
+    }
+    geo.attributes.position.needsUpdate = true;
+    mat.opacity = Math.max(0, 1 - p * 1.05);
+
+    if (p >= 1) {
+      activeTime = -1;
+      ring.visible = false;
+      points.visible = false;
+    }
+  }
+
+  function hideAll() {
+    activeTime = -1;
+    shield.visible = false;
+    ring.visible = false;
+    points.visible = false;
+  }
+
+  return { shield, shieldMat, trigger, update, hideAll };
 }
 
 export function createRoomAnimator(ctx) {
@@ -52,17 +168,38 @@ export function createRoomAnimator(ctx) {
   const ndc = new THREE.Vector2();
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Pre-allocated scratch vectors (zero per-frame GC churn!)
+  const tmpVecA = new THREE.Vector3();
+  const tmpVecB = new THREE.Vector3();
+  const tmpScale = new THREE.Vector3();
+  const camTargetChallengeDesktop = new THREE.Vector3(1.15, 2.05, -6.4);
+  const camTargetChallengeMobile = new THREE.Vector3(0.0, 2.35, -5.8);
+  const lookTargetChallengeDesktop = new THREE.Vector3(1.85, 1.55, -13.4);
+  const lookTargetChallengeMobile = new THREE.Vector3(-0.3, 0.95, -13.4);
+  const camTargetShowdown = new THREE.Vector3(0.05, 2.05, -6.05);
+  const lookTargetShowdown = new THREE.Vector3(-0.22, 1.48, -13.2);
+  const camTargetClearing = new THREE.Vector3(0.18, 2.25, -4.6);
+  const lookTargetClearing = new THREE.Vector3(-0.3, 1.85, -13.4);
+
   let grinch = null;
   let forest = null;
-  let activeEnv = 'room'; // 'room' | 'forest'
+  let activeEnv = 'room';
 
-  // Scene 7 Showdown props (3D Christmas cheer star + 2 returned presents in the snow)
   const cheerStar = createCheerStarMesh();
   ctx.scene.add(cheerStar);
+  const showdownFX = createShowdownBurstFX(ctx.scene, ctx.glowTex);
 
   const forestReturnedGifts = [
-    createGiftBox({ width: 0.74, height: 0.64, depth: 0.74, boxColor: 0xb9273a, ribbonColor: 0xf0c965, name: 'Forest_Gift_Crimson' }),
-    createGiftBox({ width: 0.68, height: 0.78, depth: 0.68, boxColor: 0x1d6b57, ribbonColor: 0xe34545, name: 'Forest_Gift_Emerald' })
+    createGiftBox({
+      width: 0.74, height: 0.64, depth: 0.74,
+      boxColor: 0xb9273a, ribbonColor: 0xf0c965,
+      name: 'Forest_Gift_Crimson', pattern: 'dots'
+    }),
+    createGiftBox({
+      width: 0.68, height: 0.78, depth: 0.68,
+      boxColor: 0x1d6b57, ribbonColor: 0xe34545,
+      name: 'Forest_Gift_Emerald', pattern: 'plaid'
+    })
   ];
   forestReturnedGifts.forEach((g) => {
     g.visible = false;
@@ -86,12 +223,11 @@ export function createRoomAnimator(ctx) {
     shakeTime: 0
   };
 
-  // Active directors
   let heist = null;
   let giftPickup = null;
   let indoorTrailTimer = null;
   let forestWalk = null;
-  let forestView = 'clearing'; // 'clearing' | 'challenge' | 'showdown'
+  let forestView = 'clearing';
   const forestCamPos = new THREE.Vector3(0.18, 2.25, -4.6);
   const forestLookPos = new THREE.Vector3(-0.3, 1.85, -13.4);
 
@@ -99,8 +235,8 @@ export function createRoomAnimator(ctx) {
   let grinchReaction = null;
   let cheerShot = null;
   let defeatSequence = null;
+  let shieldStrength = 0;
 
-  // Interactive Scene 3 pickup & Scene 8 unwrap states
   let pickupReady = false;
   let pickupHover = false;
   let onPickupCallback = null;
@@ -109,6 +245,11 @@ export function createRoomAnimator(ctx) {
   let unwrapHover = false;
   let onUnwrapCallback = null;
   let unwrapAnim = null;
+
+  // Pause clock delta cleanly when tab is backgrounded (saves battery & prevents jumps)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) clock.getDelta();
+  });
 
   window.addEventListener('pointermove', (e) => {
     pointer.x = (e.clientX / window.innerWidth - 0.5) * 2;
@@ -144,13 +285,8 @@ export function createRoomAnimator(ctx) {
     }
   });
 
-  function attachGrinch(grinchController) {
-    grinch = grinchController;
-  }
-
-  function attachForest(forestController) {
-    forest = forestController;
-  }
+  function attachGrinch(grinchController) { grinch = grinchController; }
+  function attachForest(forestController) { forest = forestController; }
 
   function setDoorOpen(radians, speed = 3.0) {
     state.targetDoorAngle = radians;
@@ -165,21 +301,22 @@ export function createRoomAnimator(ctx) {
     state.targetLookY = lookY;
   }
 
-  function setForestView(mode) {
-    forestView = mode;
-  }
+  function setForestView(mode) { forestView = mode; }
 
   function triggerGrinchReaction(type) {
     if (!grinch) return;
-    grinchReaction = { type, t: 0, duration: type === 'shock' ? 1.7 : 1.5 };
+    grinchReaction = { type, t: 0, duration: type === 'shock' ? 1.75 : 1.55 };
     if (type === 'taunt') {
       grinch.setState('gloat');
+      grinch.setExpression('smug');
       grinch.setHeadLook(0);
     } else if (type === 'hint') {
-      grinch.setState('idle');
-      grinch.setHeadLook(0.32);
+      grinch.setState('hint');
+      grinch.setExpression('reluctant');
+      grinch.setHeadLook(0.28);
     } else if (type === 'shock') {
       grinch.setState('gloat');
+      grinch.setExpression('shock');
       grinch.setHeadLook(0);
     }
   }
@@ -192,6 +329,11 @@ export function createRoomAnimator(ctx) {
     ud.innerGlow.visible = false;
     ud.glowBeam.visible = false;
     ud.glowBeamMat.opacity = 0;
+    if (ud.mysteryStar) {
+      ud.mysteryStar.visible = false;
+      ud.mysteryStar.position.y = ud.lidHomeY * 0.55;
+      ud.mysteryStar.scale.setScalar(0.1);
+    }
   }
 
   function resetIndoorFootprints() {
@@ -210,14 +352,17 @@ export function createRoomAnimator(ctx) {
       ctx.roomGroup.visible = true;
       if (forest) forest.group.visible = false;
       cheerStar.visible = false;
+      showdownFX.hideAll();
       forestReturnedGifts.forEach((g) => { g.visible = false; });
       ctx.scene.background.set(0x0f2024);
-      ctx.scene.fog = new THREE.FogExp2(0x102326, 0.016);
+      ctx.scene.fog = new THREE.FogExp2(0x102326, 0.015);
+      ctx.scene.environmentIntensity = 0.65;
     } else {
       ctx.roomGroup.visible = false;
       if (forest) forest.group.visible = true;
-      ctx.scene.background.set(0x0b1a33);
-      ctx.scene.fog = new THREE.FogExp2(0x0d1f3a, 0.028);
+      ctx.scene.background.set(0x08152b);
+      ctx.scene.fog = new THREE.FogExp2(0x0b1b35, 0.024);
+      ctx.scene.environmentIntensity = 0.35;
     }
   }
 
@@ -229,6 +374,7 @@ export function createRoomAnimator(ctx) {
     cheerShot = null;
     defeatSequence = null;
     unwrapAnim = null;
+    shieldStrength = 0;
     forestView = 'clearing';
 
     pickupReady = false;
@@ -262,6 +408,7 @@ export function createRoomAnimator(ctx) {
       grinch.group.rotation.set(0, 0, 0);
       grinch.resetSack();
       grinch.setState('idle');
+      grinch.setExpression('mischief');
     }
   }
 
@@ -296,6 +443,7 @@ export function createRoomAnimator(ctx) {
     grinch.group.rotation.y = 0;
     grinch.group.visible = true;
     grinch.setState('idle');
+    grinch.setExpression('mischief');
 
     heist = {
       t: 0,
@@ -305,7 +453,7 @@ export function createRoomAnimator(ctx) {
       callbacks,
       cues: new Set(),
       dropStartPos: new THREE.Vector3(),
-      dropLandPos: new THREE.Vector3(-0.42, 0.035, 0.92),
+      dropLandPos: new THREE.Vector3(-0.42, 0.04, 0.92),
       dropActive: false,
       dropTime: 0,
       dropDone: false
@@ -352,6 +500,8 @@ export function createRoomAnimator(ctx) {
     grinchReaction = null;
     cheerShot = null;
     defeatSequence = null;
+    shieldStrength = 0;
+    showdownFX.hideAll();
     forestView = 'clearing';
     switchEnvironment('forest');
 
@@ -363,6 +513,7 @@ export function createRoomAnimator(ctx) {
       grinch.group.rotation.set(0, 0.14, 0);
       grinch.addGiftToSack(2);
       grinch.setState('idle');
+      grinch.setExpression('mischief');
       grinch.setHeadLook(0);
     }
 
@@ -383,12 +534,19 @@ export function createRoomAnimator(ctx) {
     };
   }
 
-  /* ---------- Scene 7: Final Showdown ---------- */
+  /* ---------- Scene 7: Final Showdown with 3D Mischief Shield & Shockwave FX ---------- */
   function startFinalShowdown() {
     forestView = 'showdown';
     defeatSequence = null;
     cheerShot = null;
+    shieldStrength = 3;
     forestReturnedGifts.forEach((g) => { g.visible = false; });
+
+    showdownFX.shield.position.set(grinchHomeForest.x, 1.35, grinchHomeForest.z);
+    showdownFX.shield.scale.setScalar(1.0);
+    showdownFX.shieldMat.opacity = 0.28;
+    showdownFX.shieldMat.color.setHex(0x63f046);
+    showdownFX.shield.visible = true;
 
     if (grinch) {
       grinch.group.visible = true;
@@ -396,6 +554,7 @@ export function createRoomAnimator(ctx) {
       grinch.group.rotation.set(0, 0.08, 0);
       grinch.addGiftToSack(2);
       grinch.setState('gloat');
+      grinch.setExpression('smug');
       grinch.setHeadLook(0);
     }
   }
@@ -404,15 +563,15 @@ export function createRoomAnimator(ctx) {
     if (!grinch) return;
 
     const startPos = ctx.camera.position.clone().add(new THREE.Vector3(0, -0.35, -1.4));
-    const targetPos = grinch.group.position.clone().add(new THREE.Vector3(0, 1.55, 0.25));
+    const targetPos = grinch.group.position.clone().add(new THREE.Vector3(0, 1.5, 0.25));
 
     cheerStar.position.copy(startPos);
-    cheerStar.scale.setScalar(stepNum === 3 ? 1.45 : 1.0);
+    cheerStar.scale.setScalar(stepNum === 3 ? 1.55 : 1.05);
     cheerStar.visible = true;
 
     cheerShot = {
       t: 0,
-      duration: 0.58,
+      duration: 0.56,
       startPos,
       targetPos,
       stepNum,
@@ -422,7 +581,10 @@ export function createRoomAnimator(ctx) {
 
   function beginGrinchDefeatSequence(callbacks = {}) {
     if (!grinch) return;
+    shieldStrength = 0;
+    showdownFX.shield.visible = false;
     grinch.setState('defeat');
+    grinch.setExpression('defeat');
     grinch.resetSack();
 
     const sackOrigin = grinch.getSackMouthWorldPos(new THREE.Vector3());
@@ -449,7 +611,7 @@ export function createRoomAnimator(ctx) {
     };
   }
 
-  /* ---------- Scene 8: Christmas Finale (All 3 Presents Home & Unwrapped Together) ---------- */
+  /* ---------- Scene 8: Christmas Finale ---------- */
   function enterChristmasFinale(onUnwrapCb) {
     heist = null;
     giftPickup = null;
@@ -466,11 +628,10 @@ export function createRoomAnimator(ctx) {
     ctx.droppedSparkle.group.visible = false;
     ctx.finaleSparkles.points.visible = false;
 
-    // Place all 3 wrapped presents side-by-side center stage on the crimson rug!
     const finaleSpots = [
-      { x: -1.48, y: 0.035, z: 0.85, rotY: 0.28 },  // Orange (Gift 1)
-      { x: -0.22, y: 0.035, z: 1.05, rotY: 0.02 },  // Crimson (Gift 2)
-      { x: 1.02, y: 0.035, z: 0.82, rotY: -0.26 }   // Emerald (Gift 3)
+      { x: -1.48, y: 0.04, z: 0.85, rotY: 0.28 },
+      { x: -0.22, y: 0.04, z: 1.05, rotY: 0.02 },
+      { x: 1.02, y: 0.04, z: 0.82, rotY: -0.26 }
     ];
 
     ctx.gifts.forEach((g, idx) => {
@@ -481,7 +642,6 @@ export function createRoomAnimator(ctx) {
       resetGiftBoxVisuals(g);
     });
 
-    // Warm celebratory framing showing tree, fireplace, and all 3 presents
     setCameraFocus({ x: -0.1, y: -0.18, z: -1.55, lookX: -0.22, lookY: 1.38 });
 
     unwrapReady = true;
@@ -499,10 +659,10 @@ export function createRoomAnimator(ctx) {
       const ud = g.userData;
       ud.innerGlow.visible = true;
       ud.glowBeam.visible = true;
+      if (ud.mysteryStar) ud.mysteryStar.visible = true;
     });
     ctx.finaleSparkles.points.visible = true;
 
-    // Pull back slightly to admire the glowing boxes, tree, and rising sparkles
     setCameraFocus({ x: -0.05, y: 0.08, z: -0.65, lookX: -0.18, lookY: 1.95 });
 
     unwrapAnim = {
@@ -534,11 +694,11 @@ export function createRoomAnimator(ctx) {
     } else if (t < 5.4) {
       fireHeistCue('sneakStart');
       const u = easeInOutCubic((t - 1.7) / 3.7);
-      const pos = heist.sneakCurve.getPointAt(u);
-      const ahead = heist.sneakCurve.getPointAt(Math.min(u + 0.03, 1));
-      grinch.group.position.copy(pos);
+      heist.sneakCurve.getPointAt(u, tmpVecA);
+      heist.sneakCurve.getPointAt(Math.min(u + 0.03, 1), tmpVecB);
+      grinch.group.position.copy(tmpVecA);
 
-      const angle = Math.atan2(ahead.x - pos.x, ahead.z - pos.z);
+      const angle = Math.atan2(tmpVecB.x - tmpVecA.x, tmpVecB.z - tmpVecA.z);
       grinch.group.rotation.y = lerpAngle(grinch.group.rotation.y, angle, 1 - Math.exp(-8 * dt));
       grinch.setState('sneak');
       grinch.setHeadLook(u < 0.6 ? -0.35 : 0.15);
@@ -569,8 +729,8 @@ export function createRoomAnimator(ctx) {
         }
         if (sub >= 0.55 && sub <= 1.25) {
           const p = easeInOutCubic((sub - 0.55) / 0.7);
-          const sackMouth = grinch.getSackMouthWorldPos();
-          gift.position.lerpVectors(homePos, sackMouth, p);
+          grinch.getSackMouthWorldPos(tmpVecA);
+          gift.position.lerpVectors(homePos, tmpVecA, p);
           gift.position.y += Math.sin(p * Math.PI) * 0.95;
           gift.rotation.x = p * Math.PI * 1.4;
           gift.rotation.z = p * Math.PI * 0.8;
@@ -591,6 +751,7 @@ export function createRoomAnimator(ctx) {
     } else if (t < 11.15) {
       if (!heist.cues.has('gloat')) {
         fireHeistCue('gloat');
+        grinch.setExpression('smug');
         if (heist.callbacks.onSpeech) {
           heist.callbacks.onSpeech('Hehehe! All three Christmas presents are MINE!');
         }
@@ -602,15 +763,16 @@ export function createRoomAnimator(ctx) {
     } else if (t < 14.3) {
       if (!heist.cues.has('escapeStart')) {
         fireHeistCue('escapeStart');
+        grinch.setExpression('mischief');
         if (heist.callbacks.onSpeech) heist.callbacks.onSpeech(null);
       }
 
       const u = Math.min((t - 11.15) / 2.85, 1);
-      const pos = heist.escapeCurve.getPointAt(u);
-      const ahead = heist.escapeCurve.getPointAt(Math.min(u + 0.04, 1));
-      grinch.group.position.copy(pos);
+      heist.escapeCurve.getPointAt(u, tmpVecA);
+      heist.escapeCurve.getPointAt(Math.min(u + 0.04, 1), tmpVecB);
+      grinch.group.position.copy(tmpVecA);
 
-      const angle = Math.atan2(ahead.x - pos.x, ahead.z - pos.z);
+      const angle = Math.atan2(tmpVecB.x - tmpVecA.x, tmpVecB.z - tmpVecA.z);
       grinch.group.rotation.y = lerpAngle(grinch.group.rotation.y, angle, 1 - Math.exp(-12 * dt));
       grinch.setState('run');
       grinch.setHeadLook(0);
@@ -696,9 +858,10 @@ export function createRoomAnimator(ctx) {
     const orangeGift = ctx.gifts[0];
 
     if (pickupReady && orangeGift.visible) {
-      const targetScale = pickupHover ? 1.12 : 1.0 + Math.sin(t * 3.6) * 0.03;
-      orangeGift.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 1 - Math.exp(-10 * dt));
-      orangeGift.position.y = 0.035 + (pickupHover ? 0.14 : Math.max(0, Math.sin(t * 3.2)) * 0.06);
+      const s = pickupHover ? 1.12 : 1.0 + Math.sin(t * 3.6) * 0.03;
+      tmpScale.set(s, s, s);
+      orangeGift.scale.lerp(tmpScale, 1 - Math.exp(-10 * dt));
+      orangeGift.position.y = 0.04 + (pickupHover ? 0.14 : Math.max(0, Math.sin(t * 3.2)) * 0.06);
       orangeGift.rotation.y = 0.26 + Math.sin(t * 1.8) * 0.08;
     }
 
@@ -726,17 +889,16 @@ export function createRoomAnimator(ctx) {
       }
     }
 
-    // Inviting festive bounce on all 3 presents before Siya unwraps them in Scene 8
     if (unwrapReady) {
       ctx.gifts.forEach((g, idx) => {
         const hop = Math.max(0, Math.sin(t * 3.4 - idx * 0.55)) * 0.065;
-        g.position.y = 0.035 + hop + (unwrapHover ? 0.05 : 0);
+        g.position.y = 0.04 + hop + (unwrapHover ? 0.05 : 0);
         const s = (unwrapHover ? 1.13 : 1.08) + hop * 0.35;
-        g.scale.lerp(new THREE.Vector3(s, s, s), 1 - Math.exp(-10 * dt));
+        tmpScale.set(s, s, s);
+        g.scale.lerp(tmpScale, 1 - Math.exp(-10 * dt));
       });
     }
 
-    // Simultaneous 3D lid pop + golden mystery light beams + rising golden sparkles
     if (unwrapAnim) {
       unwrapAnim.t += dt;
       const p = Math.min(unwrapAnim.t / 1.1, 1);
@@ -747,7 +909,6 @@ export function createRoomAnimator(ctx) {
         const sideDir = idx === 0 ? -1 : idx === 2 ? 1 : 0.35;
         const floatY = Math.sin(t * 2.4 + idx) * 0.06;
 
-        // Pop each lid cleanly up and off to the side with a festive tilt
         ud.lidGroup.position.set(
           sideDir * 0.52 * e,
           ud.lidHomeY + 0.85 * e + Math.sin(p * Math.PI) * 0.45 + (p >= 1 ? floatY : 0),
@@ -755,12 +916,16 @@ export function createRoomAnimator(ctx) {
         );
         ud.lidGroup.rotation.set(-0.55 * e, sideDir * 0.4 * e, -sideDir * 0.42 * e);
 
-        // Warm golden mystery beam shimmering upward from each unwrapped box
         ud.glowBeamMat.opacity = e * (0.28 + Math.sin(t * 4.2 + idx * 1.1) * 0.08);
         ud.glowBeam.scale.set(1 + Math.sin(t * 3 + idx) * 0.06, 0.5 + e * 0.65, 1 + Math.sin(t * 3 + idx) * 0.06);
+
+        if (ud.mysteryStar) {
+          ud.mysteryStar.position.y = ud.lidHomeY + 0.58 * e + Math.sin(t * 2.8 + idx * 1.2) * 0.08;
+          ud.mysteryStar.rotation.y = t * 1.8 + idx;
+          ud.mysteryStar.scale.setScalar(0.15 + 0.9 * e);
+        }
       });
 
-      // Rising golden 3D sparkles from the three presents
       const spArr = ctx.finaleSparkles.points.geometry.attributes.position.array;
       const vel = ctx.finaleSparkles.velocities;
       for (let i = 0; i < spArr.length; i += 3) {
@@ -808,8 +973,17 @@ export function createRoomAnimator(ctx) {
     });
   }
 
-  function updateShowdownEffects(dt) {
-    // Flying golden Christmas cheer star hitting the Grinch
+  function updateShowdownEffects(dt, t) {
+    showdownFX.update(dt);
+
+    // Animate Grinch's emerald mischief shield while active
+    if (showdownFX.shield.visible && shieldStrength > 0) {
+      showdownFX.shield.rotation.y = t * (0.9 + (3 - shieldStrength) * 0.7);
+      showdownFX.shield.rotation.x = Math.sin(t * 1.4) * 0.25;
+      const pulse = (0.78 + shieldStrength * 0.08) + Math.sin(t * 6.0) * 0.035;
+      showdownFX.shield.scale.setScalar(pulse);
+    }
+
     if (cheerShot) {
       cheerShot.t += dt;
       const p = Math.min(cheerShot.t / cheerShot.duration, 1);
@@ -824,9 +998,15 @@ export function createRoomAnimator(ctx) {
         cheerStar.visible = false;
         const shot = cheerShot;
         cheerShot = null;
-        state.shakeTime = shot.stepNum === 3 ? 0.42 : 0.22;
+        state.shakeTime = shot.stepNum === 3 ? 0.45 : 0.24;
+
+        // Fire 3D golden starburst + snow shockwave!
+        showdownFX.trigger(shot.targetPos, shot.stepNum === 3);
 
         if (shot.stepNum < 3) {
+          shieldStrength = 3 - shot.stepNum;
+          showdownFX.shieldMat.opacity = 0.14 + shieldStrength * 0.06;
+          if (shieldStrength === 1) showdownFX.shieldMat.color.setHex(0xffc952);
           triggerGrinchReaction('shock');
           if (shot.callbacks.onHit) shot.callbacks.onHit(shot.stepNum);
         } else {
@@ -836,14 +1016,12 @@ export function createRoomAnimator(ctx) {
       }
     }
 
-    // Scene 7 climax: Grinch flails, both presents fly out onto the snow, then Grinch runs away!
     if (defeatSequence && grinch) {
       defeatSequence.t += dt;
-      const t = defeatSequence.t;
+      const dtTime = defeatSequence.t;
 
-      // 0.0s – 1.35s: Both stolen gifts arc out of his sack and bounce onto the snowy path
-      if (t <= 1.45) {
-        const p = Math.min(t / 1.25, 1);
+      if (dtTime <= 1.45) {
+        const p = Math.min(dtTime / 1.25, 1);
         forestReturnedGifts.forEach((g, idx) => {
           const start = g.userData.startPos;
           const end = g.userData.landPos;
@@ -868,20 +1046,19 @@ export function createRoomAnimator(ctx) {
         }
       }
 
-      // 1.9s – 4.3s: Defeated Grinch turns and sprints deep into the pine forest!
-      if (t >= 1.9 && t < 4.4) {
+      if (dtTime >= 1.9 && dtTime < 4.4) {
         if (!defeatSequence.cues.has('flee')) {
           defeatSequence.cues.add('flee');
           grinch.setState('run');
         }
-        const u = Math.min((t - 1.9) / 2.4, 1);
+        const u = Math.min((dtTime - 1.9) / 2.4, 1);
         grinch.group.position.lerpVectors(defeatSequence.fleeStart, defeatSequence.fleeEnd, u);
         const fleeAngle = Math.atan2(
           defeatSequence.fleeEnd.x - defeatSequence.fleeStart.x,
           defeatSequence.fleeEnd.z - defeatSequence.fleeStart.z
         );
         grinch.group.rotation.y = lerpAngle(grinch.group.rotation.y, fleeAngle, 1 - Math.exp(-10 * dt));
-      } else if (t >= 4.4 && !defeatSequence.cues.has('done')) {
+      } else if (dtTime >= 4.4 && !defeatSequence.cues.has('done')) {
         defeatSequence.cues.add('done');
         grinch.group.visible = false;
         const doneCb = defeatSequence.callbacks.onDefeatComplete;
@@ -894,7 +1071,7 @@ export function createRoomAnimator(ctx) {
   function updateForestCameraAndReactions(dt, t) {
     if (!forest) return;
 
-    updateShowdownEffects(dt);
+    updateShowdownEffects(dt, t);
 
     if (grinchReaction && grinch && !defeatSequence) {
       grinchReaction.t += dt;
@@ -913,6 +1090,7 @@ export function createRoomAnimator(ctx) {
         grinch.group.position.copy(grinchHomeForest);
         grinch.group.rotation.y = 0.18;
         grinch.setState('idle');
+        grinch.setExpression('mischief');
         grinch.setHeadLook(0);
       }
     }
@@ -946,14 +1124,20 @@ export function createRoomAnimator(ctx) {
 
       if (p > 0.72 && !forestWalk.cues.has('spotted')) {
         forestWalk.cues.add('spotted');
-        if (grinch) grinch.setState('gloat');
+        if (grinch) {
+          grinch.setState('gloat');
+          grinch.setExpression('smug');
+        }
         if (forestWalk.callbacks.onSpotted) forestWalk.callbacks.onSpotted();
       }
 
       if (p >= 1) {
         const arrivedCb = forestWalk.callbacks.onArrived;
         forestWalk = null;
-        if (grinch) grinch.setState('idle');
+        if (grinch) {
+          grinch.setState('idle');
+          grinch.setExpression('mischief');
+        }
         if (arrivedCb) arrivedCb();
       }
       return;
@@ -964,14 +1148,14 @@ export function createRoomAnimator(ctx) {
     let targetLook;
 
     if (forestView === 'challenge') {
-      targetCam = isDesktop ? new THREE.Vector3(1.15, 2.05, -6.4) : new THREE.Vector3(0.0, 2.35, -5.8);
-      targetLook = isDesktop ? new THREE.Vector3(1.85, 1.55, -13.4) : new THREE.Vector3(-0.3, 0.95, -13.4);
+      targetCam = isDesktop ? camTargetChallengeDesktop : camTargetChallengeMobile;
+      targetLook = isDesktop ? lookTargetChallengeDesktop : lookTargetChallengeMobile;
     } else if (forestView === 'showdown') {
-      targetCam = new THREE.Vector3(0.05, 2.05, -6.1);
-      targetLook = new THREE.Vector3(-0.22, 1.48, -13.2);
+      targetCam = camTargetShowdown;
+      targetLook = lookTargetShowdown;
     } else {
-      targetCam = new THREE.Vector3(0.18, 2.25, -4.6);
-      targetLook = new THREE.Vector3(-0.3, 1.85, -13.4);
+      targetCam = camTargetClearing;
+      targetLook = lookTargetClearing;
     }
 
     const alpha = 1 - Math.exp(-2.8 * dt);
@@ -1000,6 +1184,8 @@ export function createRoomAnimator(ctx) {
 
   function tick() {
     requestAnimationFrame(tick);
+    if (document.hidden) return;
+
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.getElapsedTime();
 
@@ -1019,7 +1205,7 @@ export function createRoomAnimator(ctx) {
         Math.sin(t * 9.5) * 0.45 +
         Math.sin(t * 17.3 + 1.4) * 0.25 +
         Math.cos(t * 5.2) * 0.3;
-      ctx.fireLight.intensity = 6.1 + flicker * 1.15;
+      ctx.fireLight.intensity = 7.1 + flicker * 1.25;
       ctx.fireLight.position.x = 2.0 + Math.sin(t * 7.1) * 0.05;
 
       ctx.flames.forEach((f) => {
@@ -1030,12 +1216,26 @@ export function createRoomAnimator(ctx) {
         f.mesh.position.x = f.baseX + wave2 * 0.025;
       });
 
+      if (ctx.fireSparks) {
+        const sArr = ctx.fireSparks.geometry.attributes.position.array;
+        for (let i = 0; i < sArr.length; i += 3) {
+          sArr[i + 1] += dt * (0.45 + (i % 5) * 0.1);
+          sArr[i] += Math.sin(t * 4.0 + i) * dt * 0.16;
+          if (sArr[i + 1] > 1.55) {
+            sArr[i + 1] = 0.28;
+            sArr[i] = (Math.random() - 0.5) * 0.65;
+          }
+        }
+        ctx.fireSparks.geometry.attributes.position.needsUpdate = true;
+      }
+
+      const twinkleBoost = unwrapAnim ? 1.35 : 1.0;
       ctx.twinkleLights.forEach((light) => {
         light.material.emissiveIntensity =
-          light.base + Math.sin(t * light.speed + light.phase) * 0.45;
+          light.base * twinkleBoost + Math.sin(t * light.speed * twinkleBoost + light.phase) * 0.48;
       });
-      ctx.treeLight.intensity = (unwrapAnim ? 4.4 : 2.9) + Math.sin(t * 2.1) * 0.28;
-      ctx.star.rotation.y = Math.sin(t * 0.85) * 0.12;
+      ctx.treeLight.intensity = (unwrapAnim ? 5.2 : 3.6) + Math.sin(t * 2.1) * 0.3;
+      ctx.star.rotation.y = Math.sin(t * 0.85) * 0.14;
 
       const snowArr = ctx.snowOutside.geometry.attributes.position.array;
       for (let i = 0; i < snowArr.length; i += 3) {
@@ -1043,7 +1243,7 @@ export function createRoomAnimator(ctx) {
         snowArr[i] += Math.sin(t * 0.9 + i) * dt * 0.12;
         if (snowArr[i + 1] < 2.85) {
           snowArr[i + 1] = 5.75;
-          snowArr[i] = -2.35 + (Math.random() - 0.5) * 3.6;
+          snowArr[i] = -2.35 + (Math.random() - 0.5) * 3.55;
         }
       }
       ctx.snowOutside.geometry.attributes.position.needsUpdate = true;

@@ -6,27 +6,64 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: 76px 4.5vw 54px;
+  padding: 74px 4.5vw 50px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent 0%, rgba(7, 17, 32, 0.25) 45%, rgba(7, 17, 32, 0.56) 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(6, 15, 30, 0.22) 45%, rgba(6, 15, 30, 0.58) 100%);
 }
 
-.game-overlay[hidden] {
-  display: none;
-}
+.game-overlay[hidden] { display: none; }
 
 .game-panel {
+  position: relative;
   pointer-events: auto;
-  width: min(476px, 94vw);
-  max-height: calc(100vh - 108px);
+  width: min(480px, 94vw);
+  max-height: calc(100vh - 104px);
   overflow-y: auto;
-  padding: 22px 24px 20px;
-  border-radius: 26px;
-  border: 1px solid rgba(245, 223, 189, 0.44);
-  background: linear-gradient(155deg, rgba(16, 36, 42, 0.88), rgba(22, 34, 48, 0.9));
-  box-shadow: 0 24px 70px rgba(3, 9, 18, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(16px);
+  padding: 20px 24px 20px;
+  border-radius: 28px;
+  border: 1px solid rgba(246, 224, 186, 0.5);
+  background: linear-gradient(155deg, rgba(13, 32, 42, 0.9), rgba(19, 31, 49, 0.93));
+  box-shadow:
+    0 28px 80px rgba(2, 8, 18, 0.78),
+    0 0 42px rgba(244, 211, 138, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(18px);
   animation: game-slide-in 0.55s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+
+/* 3-Step Challenge Progress Pill */
+.challenge-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 13px;
+}
+
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 223, 189, 0.16);
+  background: rgba(10, 22, 34, 0.55);
+  color: rgba(232, 224, 210, 0.5);
+  font: 700 9px 'DM Sans', sans-serif;
+  letter-spacing: 0.12em;
+}
+
+.step-pill.is-done {
+  border-color: rgba(98, 214, 135, 0.52);
+  background: rgba(45, 138, 78, 0.24);
+  color: #9bf0b7;
+}
+
+.step-pill.is-current {
+  border-color: rgba(244, 211, 138, 0.72);
+  background: rgba(244, 211, 138, 0.16);
+  color: var(--gold-bright);
+  box-shadow: 0 0 14px rgba(244, 211, 138, 0.2);
 }
 
 .game-header {
@@ -47,13 +84,13 @@
 
 .game-title {
   margin: 0;
-  color: #fff5e6;
+  color: #fff6e8;
   font: 700 clamp(22px, 2.8vw, 29px)/1.12 'Playfair Display', serif;
 }
 
 .game-subtitle {
   margin: 5px 0 0;
-  color: #dcd5cb;
+  color: #dfd7cc;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -63,40 +100,36 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid rgba(241, 209, 141, 0.62);
+  border: 1px solid rgba(244, 211, 138, 0.68);
   border-radius: 999px;
   padding: 8px 14px;
-  background: rgba(241, 209, 141, 0.14);
-  color: var(--gold);
+  background: rgba(244, 211, 138, 0.14);
+  color: var(--gold-bright);
   font: 700 11px 'DM Sans', sans-serif;
   cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   transition: transform 0.2s ease, background 0.2s ease;
 }
 
 .hint-btn:hover {
   transform: translateY(-1px);
-  background: rgba(241, 209, 141, 0.26);
+  background: rgba(244, 211, 138, 0.28);
 }
 
 .game-hint-box {
   margin: 0 0 12px;
   padding: 10px 14px;
   border-radius: 14px;
-  border: 1px solid rgba(241, 209, 141, 0.42);
-  background: rgba(241, 209, 141, 0.1);
-  color: #fff0cf;
+  border: 1px solid rgba(244, 211, 138, 0.48);
+  background: rgba(244, 211, 138, 0.11);
+  color: #fff1d2;
   font-size: 12px;
   line-height: 1.5;
   animation: fade-drop 0.3s ease both;
 }
 
-.game-hint-box[hidden] {
-  display: none;
-}
-
-.game-hint-box strong {
-  color: var(--gold);
-}
+.game-hint-box[hidden] { display: none; }
+.game-hint-box strong { color: var(--gold); }
 
 .game-status {
   min-height: 19px;
@@ -104,7 +137,7 @@
   text-align: center;
   font-size: 12px;
   font-weight: 600;
-  color: #f3d7a0;
+  color: #f5daa3;
 }
 
 /* ---------- Scene 4: Christmas Wordle ---------- */
@@ -112,7 +145,7 @@
   display: grid;
   grid-template-rows: repeat(6, 1fr);
   gap: 7px;
-  width: min(295px, 100%);
+  width: min(296px, 100%);
   margin: 0 auto 14px;
 }
 
@@ -122,18 +155,17 @@
   gap: 7px;
 }
 
-.wordle-row.is-shake {
-  animation: row-shake 0.42s ease;
-}
+.wordle-row.is-shake { animation: row-shake 0.42s ease; }
 
 .wordle-tile {
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 12px;
   border: 1.5px solid rgba(245, 223, 189, 0.26);
-  background: rgba(11, 24, 34, 0.56);
-  color: #fff6e8;
+  background: linear-gradient(160deg, rgba(13, 28, 42, 0.72), rgba(9, 20, 32, 0.8));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.22);
+  color: #fff7e9;
   font: 700 clamp(20px, 3vw, 24px)/1 'DM Sans', sans-serif;
   text-transform: uppercase;
   user-select: none;
@@ -141,35 +173,31 @@
 }
 
 .wordle-tile.is-filled {
-  border-color: rgba(241, 209, 141, 0.72);
+  border-color: rgba(244, 211, 138, 0.76);
   animation: tile-pop 0.14s ease;
 }
 
-.wordle-tile.is-flip {
-  animation: tile-flip 0.48s ease forwards;
-}
+.wordle-tile.is-flip { animation: tile-flip 0.48s ease forwards; }
 
 .wordle-tile.state-correct {
-  background: linear-gradient(145deg, #2d8a4e, #1f6b3a);
-  border-color: #62d687;
-  box-shadow: 0 0 14px rgba(72, 209, 117, 0.32);
+  background: linear-gradient(145deg, #2f9653, #1e6c3a);
+  border-color: #70e093;
+  box-shadow: 0 0 16px rgba(72, 209, 117, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
 .wordle-tile.state-present {
-  background: linear-gradient(145deg, #c99630, #a3741c);
-  border-color: #f4d27a;
-  box-shadow: 0 0 12px rgba(244, 210, 122, 0.24);
+  background: linear-gradient(145deg, #d19c32, #9e7019);
+  border-color: #f8da85;
+  box-shadow: 0 0 14px rgba(244, 210, 122, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .wordle-tile.state-absent {
-  background: rgba(45, 58, 72, 0.75);
-  border-color: rgba(138, 155, 175, 0.3);
-  color: rgba(235, 240, 246, 0.58);
+  background: rgba(42, 54, 68, 0.78);
+  border-color: rgba(138, 155, 175, 0.28);
+  color: rgba(235, 240, 246, 0.56);
 }
 
-.wordle-tile.is-win {
-  animation: tile-bounce 0.55s ease;
-}
+.wordle-tile.is-win { animation: tile-bounce 0.55s ease; }
 
 .wordle-keyboard {
   display: flex;
@@ -187,9 +215,10 @@
   flex: 1;
   max-width: 40px;
   height: 40px;
-  border: 1px solid rgba(245, 223, 189, 0.24);
-  border-radius: 9px;
-  background: rgba(27, 48, 61, 0.85);
+  border: 1px solid rgba(245, 223, 189, 0.25);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(33, 56, 72, 0.92), rgba(22, 41, 55, 0.92));
+  box-shadow: 0 3px 0 rgba(5, 12, 20, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   color: #fff6e8;
   font: 700 12px 'DM Sans', sans-serif;
   cursor: pointer;
@@ -197,13 +226,8 @@
   touch-action: manipulation;
 }
 
-.kb-key:hover {
-  background: rgba(40, 68, 84, 0.95);
-}
-
-.kb-key:active {
-  transform: scale(0.93);
-}
+.kb-key:hover { background: linear-gradient(180deg, rgba(45, 75, 94, 0.96), rgba(30, 54, 70, 0.96)); }
+.kb-key:active { transform: translateY(2px) scale(0.95); }
 
 .kb-key.is-wide {
   flex: 1.55;
@@ -212,54 +236,37 @@
   letter-spacing: 0.04em;
 }
 
-.kb-key.state-correct {
-  background: #2b864b;
-  border-color: #62d687;
-}
-
-.kb-key.state-present {
-  background: #b98928;
-  border-color: #f4d27a;
-}
-
+.kb-key.state-correct { background: #2b884c; border-color: #6ce091; }
+.kb-key.state-present { background: #ba8a28; border-color: #f5d47d; }
 .kb-key.state-absent {
-  background: rgba(28, 37, 48, 0.6);
-  color: rgba(220, 228, 236, 0.4);
-  border-color: rgba(120, 138, 156, 0.16);
+  background: rgba(25, 34, 44, 0.65);
+  color: rgba(220, 228, 236, 0.38);
+  border-color: rgba(120, 138, 156, 0.14);
 }
 
-.wordle-retry-bar {
-  margin-top: 12px;
-  text-align: center;
-}
-
-.wordle-retry-bar[hidden] {
-  display: none;
-}
+.wordle-retry-bar { margin-top: 12px; text-align: center; }
+.wordle-retry-bar[hidden] { display: none; }
 
 /* ---------- Scene 5: Christmas Crossword ---------- */
 .cw-active-clue {
   margin: 0 0 12px;
   padding: 10px 14px;
   border-radius: 14px;
-  border: 1px solid rgba(241, 209, 141, 0.42);
-  background: rgba(241, 209, 141, 0.11);
-  color: #fff4df;
+  border: 1px solid rgba(244, 211, 138, 0.45);
+  background: rgba(244, 211, 138, 0.12);
+  color: #fff5e2;
   font-size: 12px;
   line-height: 1.45;
   text-align: center;
 }
 
-.cw-active-clue strong {
-  color: var(--gold);
-  margin-right: 4px;
-}
+.cw-active-clue strong { color: var(--gold); margin-right: 4px; }
 
 .cw-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 6px;
-  width: min(324px, 100%);
+  width: min(326px, 100%);
   margin: 0 auto 14px;
 }
 
@@ -273,42 +280,37 @@
 .cw-cell {
   position: relative;
   aspect-ratio: 1;
-  border-radius: 10px;
-  border: 1.5px solid rgba(245, 223, 189, 0.3);
-  background: rgba(14, 29, 42, 0.78);
-  transition: border-color 0.16s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.16s ease;
+  border-radius: 11px;
+  border: 1.5px solid rgba(245, 223, 189, 0.32);
+  background: linear-gradient(160deg, rgba(16, 33, 48, 0.85), rgba(11, 23, 36, 0.88));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 10px rgba(0, 0, 0, 0.22);
+  transition: border-color 0.16s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .cw-cell.is-word-active {
-  background: rgba(34, 66, 82, 0.85);
-  border-color: rgba(241, 209, 141, 0.62);
+  background: rgba(34, 67, 84, 0.88);
+  border-color: rgba(244, 211, 138, 0.65);
 }
 
 .cw-cell.is-cell-active {
-  background: rgba(54, 88, 104, 0.96);
-  border-color: #ffe2a4;
-  box-shadow: 0 0 0 2px rgba(241, 209, 141, 0.35);
+  background: rgba(54, 90, 108, 0.96);
+  border-color: #ffe4a8;
+  box-shadow: 0 0 0 2px rgba(244, 211, 138, 0.38);
 }
 
 .cw-cell.is-correct {
-  background: linear-gradient(145deg, #2d8a4e, #1f6b3a);
-  border-color: #62d687;
-  box-shadow: 0 0 12px rgba(72, 209, 117, 0.28);
+  background: linear-gradient(145deg, #2f9653, #1e6c3a);
+  border-color: #70e093;
+  box-shadow: 0 0 14px rgba(72, 209, 117, 0.32);
 }
 
-.cw-cell.is-hint {
-  box-shadow: 0 0 14px rgba(244, 210, 122, 0.45);
-}
-
+.cw-cell.is-hint { box-shadow: 0 0 16px rgba(244, 210, 122, 0.5); }
 .cw-cell.is-wrong {
-  background: rgba(168, 46, 56, 0.72);
+  background: rgba(168, 46, 56, 0.76);
   border-color: #f3959c;
   animation: row-shake 0.38s ease;
 }
-
-.cw-cell.is-win {
-  animation: tile-bounce 0.55s ease;
-}
+.cw-cell.is-win { animation: tile-bounce 0.55s ease; }
 
 .cw-num {
   position: absolute;
@@ -366,37 +368,26 @@
   border: 1px solid rgba(245, 223, 189, 0.16);
   border-radius: 11px;
   padding: 7px 9px;
-  background: rgba(11, 24, 36, 0.52);
+  background: rgba(11, 24, 36, 0.54);
   color: #e9e1d5;
   font: 500 11px/1.4 'DM Sans', sans-serif;
   cursor: pointer;
   transition: background 0.18s ease, border-color 0.18s ease;
 }
 
-.cw-clue-item:hover {
-  background: rgba(25, 48, 64, 0.72);
-}
-
+.cw-clue-item:hover { background: rgba(25, 48, 64, 0.74); }
 .cw-clue-item.is-active {
-  background: rgba(241, 209, 141, 0.16);
-  border-color: rgba(241, 209, 141, 0.62);
+  background: rgba(244, 211, 138, 0.16);
+  border-color: rgba(244, 211, 138, 0.64);
   color: #fff7ea;
 }
-
 .cw-clue-item.is-solved {
-  border-color: rgba(98, 214, 135, 0.45);
-  background: rgba(45, 138, 78, 0.2);
+  border-color: rgba(98, 214, 135, 0.48);
+  background: rgba(45, 138, 78, 0.22);
   color: #c8f3d6;
 }
-
-.cw-clue-item strong {
-  color: var(--gold);
-  margin-right: 4px;
-}
-
-.cw-clue-item.is-solved strong {
-  color: #7ee39e;
-}
+.cw-clue-item strong { color: var(--gold); margin-right: 4px; }
+.cw-clue-item.is-solved strong { color: #7ee39e; }
 
 .cw-actions {
   display: flex;
@@ -404,13 +395,13 @@
   gap: 10px;
 }
 
-/* ---------- Scene 6: Mystery Challenge (Christmas Cipher Lock) ---------- */
+/* ---------- Scene 6: Mystery Challenge ---------- */
 .mystery-riddle {
   margin: 0 0 12px;
   padding: 12px 15px;
   border-radius: 16px;
-  border: 1px solid rgba(241, 209, 141, 0.42);
-  background: linear-gradient(145deg, rgba(241, 209, 141, 0.13), rgba(241, 209, 141, 0.05));
+  border: 1px solid rgba(244, 211, 138, 0.45);
+  background: linear-gradient(145deg, rgba(244, 211, 138, 0.14), rgba(244, 211, 138, 0.05));
   color: #fff6e4;
   font-size: 13px;
   line-height: 1.55;
@@ -426,9 +417,7 @@
   margin-bottom: 5px;
 }
 
-.mystery-key-wrap {
-  margin-bottom: 14px;
-}
+.mystery-key-wrap { margin-bottom: 14px; }
 
 .mystery-section-label {
   text-align: center;
@@ -452,22 +441,22 @@
   gap: 5px;
   padding: 6px 11px;
   border-radius: 999px;
-  border: 1px solid rgba(245, 223, 189, 0.28);
-  background: rgba(12, 27, 40, 0.72);
+  border: 1px solid rgba(245, 223, 189, 0.3);
+  background: rgba(12, 27, 40, 0.76);
   color: #fff6e8;
   font: 700 12px 'DM Sans', sans-serif;
-  transition: border-color 0.25s ease, background 0.25s ease, transform 0.2s ease;
+  transition: border-color 0.25s ease, background 0.25s ease;
 }
 
 .mystery-key-pill.is-secret {
-  border-color: rgba(241, 209, 141, 0.62);
-  background: rgba(241, 209, 141, 0.12);
-  color: var(--gold);
+  border-color: rgba(244, 211, 138, 0.68);
+  background: rgba(244, 211, 138, 0.14);
+  color: var(--gold-bright);
 }
 
 .mystery-key-pill.is-decoded {
-  border-color: #62d687;
-  background: rgba(45, 138, 78, 0.28);
+  border-color: #6ce091;
+  background: rgba(45, 138, 78, 0.3);
   color: #c9f7d7;
   animation: tile-pop 0.25s ease;
 }
@@ -487,40 +476,36 @@
   padding: 7px 4px 8px;
   min-height: 76px;
   border-radius: 13px;
-  border: 1.5px solid rgba(245, 223, 189, 0.28);
-  background: rgba(11, 24, 36, 0.74);
+  border: 1.5px solid rgba(245, 223, 189, 0.3);
+  background: linear-gradient(160deg, rgba(14, 29, 44, 0.82), rgba(9, 20, 32, 0.88));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 10px rgba(0, 0, 0, 0.24);
   cursor: pointer;
   user-select: none;
   transition: border-color 0.18s ease, background 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
 }
 
 .mystery-slot.is-active {
-  border-color: #ffe2a4;
-  background: rgba(44, 74, 92, 0.9);
-  box-shadow: 0 0 0 2px rgba(241, 209, 141, 0.32);
+  border-color: #ffe4a8;
+  background: rgba(44, 76, 95, 0.92);
+  box-shadow: 0 0 0 2px rgba(244, 211, 138, 0.36);
   transform: translateY(-2px);
 }
 
 .mystery-slot.is-correct {
-  background: linear-gradient(145deg, #2d8a4e, #1f6b3a);
-  border-color: #62d687;
-  box-shadow: 0 0 14px rgba(72, 209, 117, 0.3);
+  background: linear-gradient(145deg, #2f9653, #1e6c3a);
+  border-color: #70e093;
+  box-shadow: 0 0 15px rgba(72, 209, 117, 0.34);
 }
 
 .mystery-slot.is-wrong {
-  background: rgba(168, 46, 56, 0.72);
+  background: rgba(168, 46, 56, 0.76);
   border-color: #f3959c;
   animation: row-shake 0.38s ease;
 }
 
-.mystery-slot.is-win {
-  animation: tile-bounce 0.55s ease;
-}
+.mystery-slot.is-win { animation: tile-bounce 0.55s ease; }
 
-.mystery-symbol {
-  font-size: 16px;
-  line-height: 1;
-}
+.mystery-symbol { font-size: 16px; line-height: 1; }
 
 .mystery-letter {
   font: 700 clamp(19px, 2.8vw, 23px)/1 'DM Sans', sans-serif;
@@ -530,9 +515,7 @@
   place-items: center;
 }
 
-.mystery-slot:not(.is-filled) .mystery-letter {
-  color: rgba(241, 209, 141, 0.35);
-}
+.mystery-slot:not(.is-filled) .mystery-letter { color: rgba(244, 211, 138, 0.35); }
 
 .mystery-bank {
   display: flex;
@@ -548,7 +531,8 @@
   padding: 0 10px;
   border: 1px solid rgba(245, 223, 189, 0.28);
   border-radius: 10px;
-  background: rgba(27, 48, 61, 0.88);
+  background: linear-gradient(180deg, rgba(33, 56, 72, 0.92), rgba(22, 41, 55, 0.92));
+  box-shadow: 0 3px 0 rgba(5, 12, 20, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   color: #fff6e8;
   font: 700 13px 'DM Sans', sans-serif;
   cursor: pointer;
@@ -557,23 +541,20 @@
 }
 
 .mystery-chip:hover {
-  background: rgba(42, 72, 90, 0.96);
-  border-color: rgba(241, 209, 141, 0.6);
+  background: linear-gradient(180deg, rgba(45, 76, 95, 0.96), rgba(31, 56, 72, 0.96));
+  border-color: rgba(244, 211, 138, 0.65);
   transform: translateY(-1px);
 }
 
-.mystery-chip:active {
-  transform: scale(0.93);
-}
+.mystery-chip:active { transform: translateY(2px) scale(0.94); }
 
 .mystery-chip.is-action {
-  background: rgba(241, 209, 141, 0.14);
-  border-color: rgba(241, 209, 141, 0.45);
+  background: rgba(244, 211, 138, 0.15);
+  border-color: rgba(244, 211, 138, 0.48);
   color: var(--gold);
   font-size: 11px;
 }
 
-/* Reposition Grinch speech bubble cleanly beside the Grinch during mini-games */
 body.game-active .grinch-speech {
   z-index: 12;
   left: 25%;
@@ -616,20 +597,22 @@ body.game-active .grinch-speech {
   80% { transform: translateX(5px); }
 }
 
-/* Mobile Layout */
 @media (max-width: 860px) {
   .game-overlay {
     justify-content: center;
     align-items: flex-end;
     padding: 66px 12px 18px;
-    background: linear-gradient(0deg, rgba(7, 17, 32, 0.74) 0%, rgba(7, 17, 32, 0.25) 60%, transparent 100%);
+    background: linear-gradient(0deg, rgba(7, 17, 32, 0.76) 0%, rgba(7, 17, 32, 0.25) 60%, transparent 100%);
   }
 
   .game-panel {
-    padding: 16px 14px 14px;
+    padding: 15px 14px 14px;
     border-radius: 22px;
-    max-height: calc(100vh - 90px);
+    max-height: calc(100vh - 88px);
   }
+
+  .challenge-steps { margin-bottom: 9px; gap: 4px; }
+  .step-pill { padding: 3px 8px; font-size: 8px; }
 
   .wordle-board {
     width: min(255px, 84vw);
@@ -637,14 +620,8 @@ body.game-active .grinch-speech {
     margin-bottom: 10px;
   }
 
-  .wordle-row {
-    gap: 5px;
-  }
-
-  .kb-key {
-    height: 36px;
-    font-size: 11px;
-  }
+  .wordle-row { gap: 5px; }
+  .kb-key { height: 36px; font-size: 11px; }
 
   .cw-grid {
     width: min(276px, 88vw);
@@ -658,26 +635,10 @@ body.game-active .grinch-speech {
     margin-bottom: 10px;
   }
 
-  .mystery-slots {
-    gap: 4px;
-    margin-bottom: 11px;
-  }
-
-  .mystery-slot {
-    min-height: 64px;
-    padding: 6px 2px;
-    border-radius: 10px;
-  }
-
-  .mystery-symbol {
-    font-size: 14px;
-  }
-
-  .mystery-chip {
-    min-width: 34px;
-    height: 35px;
-    font-size: 12px;
-  }
+  .mystery-slots { gap: 4px; margin-bottom: 11px; }
+  .mystery-slot { min-height: 64px; padding: 6px 2px; border-radius: 10px; }
+  .mystery-symbol { font-size: 14px; }
+  .mystery-chip { min-width: 34px; height: 35px; font-size: 12px; }
 
   body.game-active .grinch-speech {
     left: 50%;

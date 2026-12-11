@@ -5,6 +5,23 @@
  * - Scene 6: Mystery Challenge (Christmas symbol cipher & word-completion lock, clear clue, hints, no timer)
  */
 
+function renderChallengeSteps(activeStep) {
+  const steps = [
+    { num: 1, label: '1 · WORDLE' },
+    { num: 2, label: '2 · CROSSWORD' },
+    { num: 3, label: '3 · MYSTERY' }
+  ];
+  return `
+    <div class="challenge-steps" aria-label="Challenge progress">
+      ${steps.map((s) => {
+        const cls = s.num < activeStep ? 'is-done' : s.num === activeStep ? 'is-current' : '';
+        const icon = s.num < activeStep ? '✓ ' : s.num === activeStep ? '✦ ' : '';
+        return `<span class="step-pill ${cls}">${icon}${s.label}</span>`;
+      }).join('')}
+    </div>
+  `;
+}
+
 /* ==========================================================================
    SCENE 4 · MINI-GAME 1: CHRISTMAS WORDLE
    ========================================================================== */
@@ -77,6 +94,7 @@ export function launchWordleGame(container, callbacks = {}) {
 
   container.innerHTML = `
     <div class="game-panel" role="dialog" aria-label="Mini-Game 1: Christmas Wordle">
+      ${renderChallengeSteps(1)}
       <div class="game-header">
         <div>
           <div class="game-kicker">CHALLENGE 1 OF 3 · MINI-GAME</div>
@@ -327,12 +345,6 @@ export function launchWordleGame(container, callbacks = {}) {
 
 /* ==========================================================================
    SCENE 5 · MINI-GAME 2: CHRISTMAS CROSSWORD
-   Interconnected 5-row x 6-column festive grid:
-     1 Across: SANTA (row 0, col 0..4)
-     1 Down:   SNOW  (row 0..3, col 0)
-     2 Down:   TREE  (row 0..3, col 3)
-     3 Down:   GIFT  (row 1..4, col 5)
-     4 Across: ELF   (row 3, col 3..5)
    ========================================================================== */
 
 const CW_ROWS = 5;
@@ -340,48 +352,23 @@ const CW_COLS = 6;
 
 const CROSSWORD_ENTRIES = [
   {
-    id: '1A',
-    number: 1,
-    dir: 'across',
-    answer: 'SANTA',
-    row: 0,
-    col: 0,
+    id: '1A', number: 1, dir: 'across', answer: 'SANTA', row: 0, col: 0,
     clue: 'Jolly man in a red suit who brings presents on Christmas Eve.'
   },
   {
-    id: '4A',
-    number: 4,
-    dir: 'across',
-    answer: 'ELF',
-    row: 3,
-    col: 3,
+    id: '4A', number: 4, dir: 'across', answer: 'ELF', row: 3, col: 3,
     clue: 'A cheerful little workshop helper at the North Pole.'
   },
   {
-    id: '1D',
-    number: 1,
-    dir: 'down',
-    answer: 'SNOW',
-    row: 0,
-    col: 0,
+    id: '1D', number: 1, dir: 'down', answer: 'SNOW', row: 0, col: 0,
     clue: 'Soft white flakes falling gently outside the window.'
   },
   {
-    id: '2D',
-    number: 2,
-    dir: 'down',
-    answer: 'TREE',
-    row: 0,
-    col: 3,
+    id: '2D', number: 2, dir: 'down', answer: 'TREE', row: 0, col: 3,
     clue: 'Evergreen decorated with ornaments, lights, and a glowing star.'
   },
   {
-    id: '3D',
-    number: 3,
-    dir: 'down',
-    answer: 'GIFT',
-    row: 1,
-    col: 5,
+    id: '3D', number: 3, dir: 'down', answer: 'GIFT', row: 1, col: 5,
     clue: 'A wrapped surprise topped with a ribbon and bow.'
   }
 ];
@@ -404,15 +391,8 @@ export function launchCrosswordGame(container, callbacks = {}) {
       const c = entry.col + (entry.dir === 'across' ? i : 0);
       if (!grid[r][c]) {
         grid[r][c] = {
-          row: r,
-          col: c,
-          letter: entry.answer[i],
-          number: null,
-          entries: [],
-          value: '',
-          locked: false,
-          cellEl: null,
-          inputEl: null
+          row: r, col: c, letter: entry.answer[i], number: null,
+          entries: [], value: '', locked: false, cellEl: null, inputEl: null
         };
         allCells.push(grid[r][c]);
       }
@@ -424,6 +404,7 @@ export function launchCrosswordGame(container, callbacks = {}) {
 
   container.innerHTML = `
     <div class="game-panel" role="dialog" aria-label="Mini-Game 2: Christmas Crossword">
+      ${renderChallengeSteps(2)}
       <div class="game-header">
         <div>
           <div class="game-kicker">CHALLENGE 2 OF 3 · MINI-GAME</div>
@@ -820,13 +801,7 @@ export function launchMysteryGame(container, callbacks = {}) {
   const letters = puzzle.word.split('');
   const revealedKeys = new Set(puzzle.knownLetters);
   const slots = letters.map((target, idx) => ({
-    idx,
-    target,
-    symbol: puzzle.symbolMap[target],
-    value: '',
-    locked: false,
-    el: null,
-    letterEl: null
+    idx, target, symbol: puzzle.symbolMap[target], value: '', locked: false, el: null, letterEl: null
   }));
 
   let activeIdx = 0;
@@ -837,6 +812,7 @@ export function launchMysteryGame(container, callbacks = {}) {
 
   container.innerHTML = `
     <div class="game-panel" role="dialog" aria-label="Mini-Game 3: Christmas Mystery Challenge">
+      ${renderChallengeSteps(3)}
       <div class="game-header">
         <div>
           <div class="game-kicker">CHALLENGE 3 OF 3 · MYSTERY LOCK</div>
@@ -1053,7 +1029,6 @@ export function launchMysteryGame(container, callbacks = {}) {
     }
   }
 
-  // Render 7 lock slots
   slots.forEach((slot) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -1080,7 +1055,6 @@ export function launchMysteryGame(container, callbacks = {}) {
     slotsEl.appendChild(el);
   });
 
-  // Render clickable letter chips + Backspace
   puzzle.bank.forEach((ch) => {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -1109,7 +1083,6 @@ export function launchMysteryGame(container, callbacks = {}) {
       callbacks.onSpeech("Okay, I'll give you a tiny clue...");
     }
 
-    // 1) First reveal any hidden '?' mystery symbol in the Decoder Key and lock its slot(s)
     const secretEntry = uniqueEntries.find(([letter]) => !revealedKeys.has(letter));
     if (secretEntry) {
       const [letter, sym] = secretEntry;
@@ -1128,7 +1101,6 @@ export function launchMysteryGame(container, callbacks = {}) {
       });
       statusEl.textContent = `Secret symbol decoded: ${sym} = "${letter}"!`;
     } else {
-      // 2) Otherwise reveal the next unsolved slot
       const targetSlot = slots.find((s) => s.value !== s.target);
       if (targetSlot) {
         targetSlot.value = targetSlot.target;
